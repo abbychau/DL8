@@ -1803,22 +1803,91 @@ SCENARIOS = [
 ]
 
 
-def main():
+ALL_SCENARIOS = [name for name, _ in SCENARIOS]
+
+# E2E is split into small suites: run only the suite related to your change, e.g.
+#   python tests\e2e.py --suite drag
+#   python tests\e2e.py --suite chrome
+#   python tests\e2e_drag.py
+# `--all` is for release time only.
+SUITES = {
+    "download": ["s1_download", "s2_pause_resume", "s3_restart", "s4_speed", "s5_error"],
+    "input": ["s6_clipboard", "s7_cli"],
+    "ui": ["s8_ui", "s9_options_i18n"],
+    "shell": ["s10_tray", "s13_about"],
+    "bt": ["s11_bt"],
+    "chrome": ["s12_chrome"],
+    "drag": ["s14_drag_link"],
+    "integrations": ["s12_chrome", "s13_about", "s14_drag_link"],
+}
+
+
+def print_usage():
+    print("DL8 E2E 已分拆成 suite，請只跑和本次改動相關的 suite（不要每次跑全部）：\n")
+    for name, items in SUITES.items():
+        print("  --suite %-13s %s" % (name, " ".join(items)))
+    print("  --all                         全部 %d 個情境（只在 release 前執行）" % len(SCENARIOS))
+    print("\n也可以直接指定情境名稱，例如：python tests\\e2e.py s14_drag_link")
+    print("快速拖放測試：python tests\\e2e_drag.py")
+
+
+def resolve_targets(args):
+    want = set()
+    i = 0
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if a == "--all" or a == "all":
+            want.update(ALL_SCENARIOS)
+            continue
+        if a == "--suite":
+            if i >= len(args):
+                raise ValueError("--suite 需要名稱")
+            names = args[i].split(",")
+            i += 1
+        elif a.startswith("--suite="):
+            names = a.split("=", 1)[1].split(",")
+        elif a in SUITES:
+            names = [a]
+        elif a in ALL_SCENARIOS:
+            want.add(a)
+            continue
+        else:
+            raise ValueError("unknown suite or scenario: %s" % a)
+        for n in names:
+            n = n.strip()
+            if n not in SUITES:
+                raise ValueError("unknown suite: %s" % n)
+            want.update(SUITES[n])
+    return want
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args:
+        print_usage()
+        sys.exit(0)
+    try:
+        want = resolve_targets(args)
+    except ValueError as e:
+        print("ERROR:", e)
+        print_usage()
+        sys.exit(2)
     make_grab_script()
     import testenv
     testenv.prepare()
     if ui.find_main():
         print("ERROR: an existing DL8 window is open. Close it before running E2E so the test drives its own clean instance.")
         sys.exit(2)
-    want = set(sys.argv[1:])
+    chosen = [name for name, _ in SCENARIOS if name in want]
+    print("running scenarios:", " ".join(chosen))
     ctx = Ctx()
-    results = []
     try:
         reset_data()
         start_servers(ctx)
         start_app(ctx)
         for name, fn in SCENARIOS:
-            if want and name not in want:
+            if name not in want:
                 continue
             fn(ctx)
     except Exception as e:

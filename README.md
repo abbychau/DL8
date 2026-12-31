@@ -308,9 +308,18 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 重跑並保留乾淨 UTF-8 輸出（Windows PowerShell 的 `>` 會把原生輸出轉成 UTF-16 並破壞中文，建議用 Python 重新導向）：
 
 ```powershell
-# 只跑與本輪修正相關的情境（避免重跑無關的大量回歸）
-python -c "import subprocess,sys; f=open('tests/e2e_results.txt','wb'); sys.exit(subprocess.run([sys.executable,'tests/e2e.py','s12_chrome','s13_about','s14_drag_link'],stdout=f,stderr=subprocess.STDOUT).returncode)"
-# 需要完整回歸時再執行： python tests\e2e.py
+# E2E 已分拆成 suite：只跑和本次改動相關的 suite，不要每次跑全部
+python tests\e2e_drag.py                # 只跑瀏覽器連結拖放（s14，最快）
+python tests\e2e_integrations.py        # Chrome 整合 + About + 拖放（s12–s14）
+python tests\e2e.py --suite download    # 下載引擎（s1–s5）
+python tests\e2e.py --suite input       # 剪貼簿／命令列（s6–s7）
+python tests\e2e.py --suite ui          # 清單／選項／四語（s8–s9）
+python tests\e2e.py --suite shell       # 系統匣／懸浮窗／About（s10、s13）
+python tests\e2e.py --suite bt          # BitTorrent（s11）
+python tests\e2e.py --suite chrome      # Chrome 整合（s12）
+python tests\e2e.py --all               # 全部（僅 release 前執行）
+# 直接指定情境也可以： python tests\e2e.py s14_drag_link
+# 保留乾淨 UTF-8 輸出： python -c "import subprocess,sys; f=open('tests/e2e_results.txt','wb'); sys.exit(subprocess.run([sys.executable,'tests/e2e_integrations.py'],stdout=f,stderr=subprocess.STDOUT).returncode)"
 ```
 
 1. **下載 20 MB**：`s1_download` — 清單即時更新（大小 20.0 MB、已完成 bytes、進度 27.5%→…→100%、速度 2.3–2.4 MB/s、剩餘時間、4 連線、狀態、完成時間、分類「其他」）、下載完成後 SHA-256 與來源一致、`.aria2` 控制檔已移除、狀態列「已完成 1」「總速度 0 B/s」、aria2c 子程序存在。✔
