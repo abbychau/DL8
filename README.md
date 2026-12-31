@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 14 | 擴充功能 popup 移除長提示，加入常駐「啟動 DL8」按鈕 | `popup.html` 移除「也可以在連結上按右鍵…」提示段落；`popup.js` 的「啟動 DL8」按鈕改為永遠顯示，按下送 `launch-host` → 原生主機 `action:"launch"`，會啟動 `dl8.exe` 或把已隱藏到系統匣的主視窗還原到前景。 |
 | 13 | 完成通知按下去沒反應 | 托盤回呼原本只處理滑鼠事件，忽略 `NIN_BALLOONUSERCLICK`（0x0405）。`on_tray_event` 現在處理 `NIN_BALLOONUSERCLICK`、`NIN_SELECT`、`NIN_KEYSELECT`，按下通知會把主視窗帶回前景（`WM_APP_SHOW_MAIN`）；E2E `s10_tray` 新增通知點擊還原視窗檢查。 |
 | 12 | 工作列／系統匣看不到 DL8，但擴充功能 popup 說已連線 | 原因：DL8 主程式當時沒有在執行，而舊 `ping` 只檢查原生主機（`dl8-nmhost.exe`）是否存在。`ping` 現在回傳 `running`（`Dl8MainWindow` 是否存在）；popup 會區分「主機正常但 DL8 未啟動」並顯示「啟動 DL8 主程式」按鈕（原生主機新增 `action:"launch"`，啟動時把 stdio 接到 NUL 避免持有 Chrome 管道）。 |
 | 11 | 防爆閘要加 option | 選項→整合新增「啟用防爆閘（異常大量下載時暫停 Chrome 攔截與自動新增）」核取方塊，存入 `HKCU\Software\DL8\Settings\ChromeBurstGuard`（預設 1）。取消勾選後：Chrome 擴充功能不再因 10 秒 6 次而自動停用（透過原生主機 `action:"config"` 讀取設定），DL8 端也不再套用 10 秒 20 項上限；Chrome 歷史重播過濾永遠保持啟用。 |
@@ -107,9 +108,9 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **擴充功能**（`chrome-extension/`，manifest 內嵌固定公鑰，所以擴充功能 ID 固定為 `oldiiegaabmngjnkeoekmepddfoklmdg`）：
   - `downloads.onCreated`：只攔截 `http:`／`https:`／`ftp:`；先取消 Chrome 的下載，再用 `chrome.runtime.sendNativeMessage("com.dl8.nmhost", {action:"add", url})` 交給 DL8；若主機回報失敗，會用 `chrome.downloads.download` 把下載還原回 Chrome（並用 15 秒 guard 避免無限攔截）。`blob:`、`data:`、`file:` 等仍由 Chrome 處理。
   - 右鍵選單：「使用 DL8 下載連結」（link）與「使用 DL8 下載媒體」（video／audio）。
-  - Popup：可暫時停用攔截、有「測試與 DL8 的連線」按鈕（送 `ping`，回傳 `running` 表示主程式是否真的在執行）。若原生主機正常但 DL8 未啟動，會如實顯示並出現「啟動 DL8 主程式」按鈕（送 `launch` 給原生主機啟動 `dl8.exe`）；不會再把「只有原生主機在」誤報成已連線到 DL8。
+  - Popup：可暫時停用攔截；有一顆常駐的 **「啟動 DL8」** 按鈕（送 `launch` 給原生主機：沒開就啟動 `dl8.exe`，已開但隱藏到系統匣就還原並帶到前景）與「測試與 DL8 的連線」按鈕（送 `ping`，回傳 `running` 表示主程式是否真的在執行）。若原生主機正常但 DL8 未啟動，測試結果會如實顯示，不會再誤報成已連線到 DL8。popup 內不放置設定說明文字。
 - **原生訊息主機** `dl8-nmhost.exe`（`src/bin/nmhost.rs`，Chrome 以 stdin/stdout 四 byte little-endian 長度前綴 JSON 啟動）：
-  - 支援 `{"action":"ping"}` → `{"ok":true,"app":"DL8","version":"0.1.0","running":true/false,...}`（`running` 依主視窗是否存在）；`{"action":"launch"}`（啟動 `dl8.exe` 並等待主視窗，stdio 接 NUL）；`{"action":"config"}`（回傳 `chrome_burst_guard`）；`{"action":"status"}`；`{"action":"add","url":"..."}`。
+  - 支援 `{"action":"ping"}` → `{"ok":true,"app":"DL8","version":"0.1.0","running":true/false,...}`（`running` 依主視窗是否存在）；`{"action":"launch"}`（啟動 `dl8.exe` 並等待主視窗，或將已存在但隱藏的主視窗 `ShowWindow(SW_RESTORE)`／`SetForegroundWindow` 還原到前景；stdio 接 NUL）；`{"action":"config"}`（回傳 `chrome_burst_guard`）；`{"action":"status"}`；`{"action":"add","url":"..."}`。
   - 用 `FindWindowW("Dl8MainWindow")` 找主視窗；若 DL8 沒開，會自動啟動同資料夾的 `dl8.exe` 並等待視窗出現（最多 8 秒），再以 `SendMessageTimeoutW(WM_COPYDATA, dwData=0x38444C32, ...)` 把 URL 交給 DL8。DL8 以非同步 `WM_APP_EXTERNAL` 處理，直接建立任務並開始下載（`handle_external_items_auto`），不彈新增下載對話框。
 - **防止 Chrome 歷史下載重播（2027-01-01 修正）**：Chrome 啟動時會對「下載歷史」裡的舊項目重複觸發 `chrome.downloads.onCreated`（Chromium 長年 quirk）。擴充功能現在只攔截 `state === "in_progress"` 且 `startTime` 在服務工作執行個體啟動前 5 秒內／1 分鐘內的新下載；舊歷史項目直接忽略。另加 burst breaker（防爆閘，可在「選項 → 整合」取消勾選）：10 秒內超過 6 次新下載就自動暫停攔截（`enabled=false`）並把之後的下載留給 Chrome；DL8 端 `handle_external_items_auto` 也有 10 秒內最多 20 項的防爆閘。擴充功能透過原生主機 `action:"config"` 讀取 `ChromeBurstGuard` 設定，設為 0 時兩層上限都不套用（Chrome 歷史重播過濾仍保持啟用）。`node tests\test_extension.js` 以模擬 `chrome` API 驗證舊歷史被忽略、正常下載交給 DL8、防爆閘開啟時第 7 次爆發會暫停攔截、防爆閘關閉時仍可連續交給 DL8（舊歷史仍被忽略）。
 - **關閉整合**：取消勾選並按套用／確定會刪除 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、manifest 與 `%LOCALAPPDATA%\DL8\chrome\`，並把 `ChromeIntegration` 設回 0；不會動到其他程式的登錄。
@@ -177,13 +178,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,258,944 bytes | `453E46C234DB4077342C69FE062EC942A9617B929570F2E99E791CE4B2747B82` |
-| `dist\dl8-nmhost.exe` | 926,208 bytes | `5A057F9824D681828D2F57CA16B48EF62E5E3046F0D0D67E08C539C882DE0586` |
+| `dist\dl8.exe` | 2,258,432 bytes | `72A8B361E839209F2FC2339E9BF8ADE56A0A02E04504CDBB465C29147AEFF0A1` |
+| `dist\dl8-nmhost.exe` | 926,720 bytes | `516476E04B5E17E81E35B7F57D6DBE7AB7D88C7575DF66EC1B6A87FD9CBF85C6` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,597,820 bytes | `A5F1F823D7684249F597A71A5003410C94A796E2BE1EACF82692C4A953277285` |
-| `release\DL8-chrome-extension-1.0.0.zip` | 14,002 bytes | `2374E7AF93B99A3872F63D4EBD300487F6CF65F3A3144C68C9549EF7E0A5A29E` |
+| `release\DL8-0.1.0-win64.zip` | 4,597,712 bytes | `F1413924783706D6A8DB9C70A109303DB785F62D405F17F9662DCAA890BAB8A4` |
+| `release\DL8-chrome-extension-1.0.0.zip` | 13,715 bytes | `5BA4815C726E7F100F3FC83C4620C72C99D9BCD56E06BEFDAE4584043D9117DC` |
 
-- 本輪最終建置時間：`2027-01-01 06:13:36 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 06:55:00 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權

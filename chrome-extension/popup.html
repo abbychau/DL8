@@ -13,10 +13,11 @@
     main { padding: 14px 16px 16px; }
     label.toggle { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #fff; border: 1px solid #dbe4ef; border-radius: 10px; cursor: pointer; }
     label.toggle input { margin-top: 2px; accent-color: #1565c0; }
-    p.hint { margin: 10px 0 12px; color: #64748b; font-size: 12px; }
     button { width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: #1565c0; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     button:hover { background: #0d4f9e; }
     button:disabled { opacity: .6; cursor: default; }
+    button.secondary { margin-top: 8px; background: #e2e8f0; color: #1f2937; }
+    button.secondary:hover { background: #cbd5e1; }
     #status { margin-top: 10px; min-height: 18px; font-size: 12px; color: #475569; word-break: break-word; }
     #status.ok { color: #15803d; }
     #status.err { color: #b91c1c; }
@@ -33,9 +34,8 @@
       <input id="enabled" type="checkbox" checked />
       <span>攔截 Chrome 下載並交給 DL8<br /><span style="color:#64748b;font-size:12px">blob: 與 data: 連結仍由 Chrome 下載</span></span>
     </label>
-    <p class="hint">也可以在連結上按右鍵，選「使用 DL8 下載連結」。需要 DL8 選項 → 整合 →「啟用 Chrome 整合」。若一次出現異常大量下載，會自動暫停攔截並把下載留給 Chrome。</p>
-    <button id="test" type="button">測試與 DL8 的連線</button>
-    <button id="launch" type="button" style="display:none;margin-top:8px;background:#0f766e">啟動 DL8 主程式</button>
+    <button id="launch" type="button">啟動 DL8</button>
+    <button id="test" type="button" class="secondary">測試與 DL8 的連線</button>
     <div id="status" role="status"></div>
   </main>
   <script src="popup.js"></script>

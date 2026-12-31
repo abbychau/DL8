@@ -19,7 +19,8 @@ use windows::Win32::System::Registry::{
     REG_VALUE_TYPE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, SendMessageTimeoutW, SEND_MESSAGE_TIMEOUT_FLAGS,
+    FindWindowW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOWNORMAL,
+    SEND_MESSAGE_TIMEOUT_FLAGS,
 };
 
 const WM_COPYDATA: u32 = 0x004A;
@@ -172,7 +173,15 @@ fn main() {
             "running": find_main().is_some(),
         }),
         "launch" => match ensure_main() {
-            Some(_) => json!({ "ok": true, "running": true }),
+            Some(h) => {
+                // Start DL8 if needed, or restore an existing (possibly hidden-to-tray) window.
+                unsafe {
+                    let _ = ShowWindow(h, SW_RESTORE);
+                    let _ = ShowWindow(h, SW_SHOWNORMAL);
+                    let _ = SetForegroundWindow(h);
+                }
+                json!({ "ok": true, "running": true })
+            }
             None => json!({ "ok": false, "error": "dl8.exe was not found next to dl8-nmhost.exe or could not be started" }),
         },
         "status" => json!({ "ok": true, "running": find_main().is_some() }),

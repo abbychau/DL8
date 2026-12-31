@@ -18,7 +18,6 @@ function showStatus(kind, text) {
 
 testBtn.addEventListener('click', () => {
   testBtn.disabled = true;
-  launchBtn.style.display = 'none';
   showStatus('', '正在連線到 DL8…');
   chrome.runtime.sendMessage({ type: 'ping-host' }, (res) => {
     testBtn.disabled = false;
@@ -29,14 +28,12 @@ testBtn.addEventListener('click', () => {
     }
     if (res && res.ok) {
       if (res.running === false) {
-        showStatus('err', '原生訊息主機運作正常（DL8 ' + (res.version || '') + '），但 DL8 主程式尚未啟動，所以工作列與系統匣看不到它。');
-        launchBtn.style.display = 'block';
+        showStatus('err', '原生訊息主機運作正常（DL8 ' + (res.version || '') + '），但 DL8 主程式尚未啟動。');
       } else {
         showStatus('ok', '已連線到 DL8 ' + (res.version || '') + '（原生訊息主機運作正常，DL8 主程式執行中）');
       }
     } else {
-      showStatus('err', '無法連線：' + ((res && res.error) || 'DL8 未註冊原生訊息主機') +
-        '。請在 DL8 選項 → 整合按「套用」。');
+      showStatus('err', '無法連線：' + ((res && res.error) || 'DL8 未註冊原生訊息主機'));
     }
   });
 });
@@ -52,7 +49,6 @@ launchBtn.addEventListener('click', () => {
       return;
     }
     if (res && res.ok) {
-      launchBtn.style.display = 'none';
       showStatus('ok', 'DL8 已啟動，請查看工作列或系統匣。');
     } else {
       showStatus('err', '無法啟動 DL8：' + ((res && res.error) || '請直接開啟 dl8.exe'));
