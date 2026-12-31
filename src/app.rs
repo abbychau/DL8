@@ -255,6 +255,8 @@ pub struct AppState {
     /// OLE drop targets (links/text dragged from browsers) for the main and floating windows.
     pub main_drop_target: Option<windows::Win32::System::Ole::IDropTarget>,
     pub float_drop_target: Option<windows::Win32::System::Ole::IDropTarget>,
+    /// Recent timestamps of Chrome auto-add requests (burst guard).
+    pub chrome_auto_times: VecDeque<Instant>,
 }
 
 impl AppState {
@@ -336,6 +338,7 @@ impl AppState {
             pending_external_auto: Vec::new(),
             main_drop_target: None,
             float_drop_target: None,
+            chrome_auto_times: VecDeque::new(),
         }
     }
 

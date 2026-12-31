@@ -803,6 +803,7 @@ mod tests {
 
     #[test]
     fn error_codes_map_to_localised_keys() {
+        let _lang_guard = crate::i18n::TEST_LANG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         for code in [3u32, 5, 6, 8, 9, 12, 13, 16, 17, 18, 19, 22, 23, 24, 26, 27, 28, 30, 32] {
             let key = error_code_key(code).unwrap_or_else(|| panic!("no key for {code}"));
             assert!(!key.is_empty());

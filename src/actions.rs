@@ -278,9 +278,48 @@ pub fn handle_external_items(app_ptr: *mut AppState, items: Vec<String>) {
     }
 }
 
+/// Burst guard for Chrome auto-add hand-offs: at most 20 requests within 10 seconds.
+const CHROME_AUTO_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
+const CHROME_AUTO_MAX: usize = 20;
+
+/// Returns true and records `incoming` requests when the burst budget allows it. Old timestamps
+/// outside the sliding window are dropped first.
+pub(crate) fn chrome_auto_rate_ok(
+    times: &mut std::collections::VecDeque<std::time::Instant>,
+    now: std::time::Instant,
+    incoming: usize,
+) -> bool {
+    while let Some(&t) = times.front() {
+        if now.duration_since(t) > CHROME_AUTO_WINDOW {
+            times.pop_front();
+        } else {
+            break;
+        }
+    }
+    if times.len() + incoming > CHROME_AUTO_MAX {
+        return false;
+    }
+    for _ in 0..incoming {
+        times.push_back(now);
+    }
+    true
+}
+
 /// Items sent by the Chrome native messaging host: add and start immediately, without the Add
 /// dialog, so Chrome integration behaves like a native download hand-off.
 pub fn handle_external_items_auto(app_ptr: *mut AppState, items: Vec<String>) {
+    let now = std::time::Instant::now();
+    {
+        let app = unsafe { &mut *app_ptr };
+        if !chrome_auto_rate_ok(&mut app.chrome_auto_times, now, items.len()) {
+            // Defence in depth against browser/extension bugs replaying old download history.
+            set_status(
+                app_ptr,
+                t("已忽略 Chrome 送來的異常大量下載要求；請重新載入 Chrome 擴充功能。").to_string(),
+            );
+            return;
+        }
+    }
     let settings = unsafe { (&*app_ptr).settings.clone() };
     let mut lines: Vec<String> = Vec::new();
     for item in &items {
@@ -1248,3 +1287,26 @@ pub fn on_command(app_ptr: *mut AppState, cmd: u32) {
     }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::chrome_auto_rate_ok;
+    use std::collections::VecDeque;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn chrome_auto_burst_guard_limits_and_recovers() {
+        let mut q = VecDeque::new();
+        let t0 = Instant::now();
+        assert!(chrome_auto_rate_ok(&mut q, t0, 20));
+        assert!(!chrome_auto_rate_ok(&mut q, t0, 1));
+        // Still blocked within the 10 s window.
+        assert!(!chrome_auto_rate_ok(&mut q, t0 + Duration::from_secs(9), 1));
+        // After the window has elapsed the budget is available again.
+        let later = t0 + Duration::from_secs(11);
+        assert!(chrome_auto_rate_ok(&mut q, later, 1));
+        assert!(chrome_auto_rate_ok(&mut q, later, 19));
+        assert!(!chrome_auto_rate_ok(&mut q, later, 1));
+        assert_eq!(q.len(), 20);
+    }
+}

@@ -62,6 +62,10 @@ impl Lang {
 
 static CURRENT: AtomicU8 = AtomicU8::new(0);
 
+/// Serialises the few tests that temporarily switch the global UI language.
+#[cfg(test)]
+pub(crate) static TEST_LANG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn set_lang(l: Lang) {
     CURRENT.store(l as u8, Ordering::Relaxed);
 }
@@ -474,6 +478,7 @@ static TABLE: &[(&str, [&str; 3])] = &[
     ("已啟用（請按「套用」或「確定」完成註冊）", ["Enabled (press Apply or OK to finish registration)", "已启用（请按“应用”或“确定”完成注册）", "有効（［適用］または［OK］で登録を完了してください）"]),
     ("無法開啟資料夾：{}", ["Could not open the folder: {}", "无法打开文件夹：{}", "フォルダーを開けません：{}"]),
     ("從 Chrome 新增下載", ["Added from Chrome", "从 Chrome 添加下载", "Chrome から追加したダウンロード"]),
+    ("已忽略 Chrome 送來的異常大量下載要求；請重新載入 Chrome 擴充功能。", ["Ignored an unusually large batch of download requests from Chrome; reload the Chrome extension and try again.", "已忽略 Chrome 发来的异常大量下载请求；请重新加载 Chrome 扩展程序。", "Chrome から送られた異常に大量のダウンロード要求を無視しました。Chrome 拡張機能を再読み込みしてください。"]),
 ];
 
 #[cfg(test)]
@@ -642,6 +647,7 @@ mod tests {
 
     #[test]
     fn translation_lookup_and_formatting() {
+        let _lang_guard = crate::i18n::TEST_LANG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         // Default language is Traditional Chinese (the key itself).
         let before = current_lang();
         set_lang(Lang::En);

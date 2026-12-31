@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 10 | Chrome 啟動重播下載歷史導致 DL8 被灌爆 | 過濾 Chrome `onCreated` 的歷史重播（只收 `state === "in_progress"`、`startTime` 新於 worker 啟動、1 分鐘內）；擴充功能 10 秒 6 次即自動停用攔截，DL8 端再加 10 秒 20 項防爆閘。詳見「Chrome 整合」 |
 | 9 | 關閉到系統匣也要對應 Alt+F4 | 移除 `Alt+F4 → CMD_EXIT` 加速鍵，Alt+F4 改由系統產生 `SC_CLOSE → WM_CLOSE`，與關閉按鈕同樣在勾選「關閉主視窗時最小化到系統匣」時隱藏到系統匣；「檔案 → 結束」（及系統匣選單「結束」）仍走 `CMD_EXIT` 真正結束。選單文字移除 Alt+F4 標示。 |
 | 8 | 懸浮窗「拖放連結到此」用不了 | 原因：`DragAcceptFiles`／`WM_DROPFILES` 只收檔案（`CF_HDROP`），從 Chrome 拖連結是 OLE 文字／URL 資料物件。新增 `src/ole_drop.rs`（`IDropTarget`），主視窗與懸浮窗都註冊 `RegisterDragDrop`，支援 `text/uri-list`、`UniformResourceLocatorW`、`text/x-moz-url`、`CF_UNICODETEXT`、`CF_TEXT`、HTML `href`／`src` 與 `CF_HDROP`；Drop 以 `WM_APP_EXTERNAL` 非同步處理。另修復 `FloatX/FloatY = -1` 被存成 0，導致懸浮窗在重開後跳到左上角的問題 |
 
@@ -107,6 +108,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **原生訊息主機** `dl8-nmhost.exe`（`src/bin/nmhost.rs`，Chrome 以 stdin/stdout 四 byte little-endian 長度前綴 JSON 啟動）：
   - 支援 `{"action":"ping"}` → `{"ok":true,"app":"DL8","version":"0.1.0",...}`；`{"action":"status"}`；`{"action":"add","url":"..."}`。
   - 用 `FindWindowW("Dl8MainWindow")` 找主視窗；若 DL8 沒開，會自動啟動同資料夾的 `dl8.exe` 並等待視窗出現（最多 8 秒），再以 `SendMessageTimeoutW(WM_COPYDATA, dwData=0x38444C32, ...)` 把 URL 交給 DL8。DL8 以非同步 `WM_APP_EXTERNAL` 處理，直接建立任務並開始下載（`handle_external_items_auto`），不彈新增下載對話框。
+- **防止 Chrome 歷史下載重播（2027-01-01 修正）**：Chrome 啟動時會對「下載歷史」裡的舊項目重複觸發 `chrome.downloads.onCreated`（Chromium 長年 quirk）。擴充功能現在只攔截 `state === "in_progress"` 且 `startTime` 在服務工作執行個體啟動前 5 秒內／1 分鐘內的新下載；舊歷史項目直接忽略。另加 burst breaker：10 秒內超過 6 次新下載就自動暫停攔截（`enabled=false`）並把之後的下載留給 Chrome；DL8 端 `handle_external_items_auto` 也有 10 秒內最多 20 項的防爆閘。`node tests\test_extension.js` 以模擬 `chrome` API 驗證舊歷史被忽略、正常下載交給 DL8、第 7 次爆發會暫停攔截。
 - **關閉整合**：取消勾選並按套用／確定會刪除 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、manifest 與 `%LOCALAPPDATA%\DL8\chrome\`，並把 `ChromeIntegration` 設回 0；不會動到其他程式的登錄。
 - **載入方式**：在 Chrome 開 `chrome://extensions/` → 開發者模式 → 載入未封裝項目 → 選擇 `%LOCALAPPDATA%\DL8\chrome\extension`（按選項裡的「開啟資料夾」可直接開啟）。此擴充功能未上架 Chrome Web Store。
 
@@ -172,13 +174,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,250,752 bytes | `46DA1212B82499B07490A06119AAA71A4178DE811A1934AD27E2FF4CC41D8EDD` |
+| `dist\dl8.exe` | 2,254,336 bytes | `DA405521007103D6E645CE34322F690FAE8B390EFE6CDCDAE8D336531C993B37` |
 | `dist\dl8-nmhost.exe` | 923,648 bytes | `F8EE6629B251DA52725336300CD9976ADEAC479728F719A6DF478BF38A40394E` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,593,609 bytes | `1BBD7419DD9638990D6D0D6E2383AE15BB5C49E6917E89748AD95E07B8780B92` |
+| `release\DL8-0.1.0-win64.zip` | 4,595,011 bytes | `D9442BB27BC830346BEEEFAAAA31F0E6E8D0F2B6E134D1DC0F35D353825A84B9` |
 | `release\DL8-chrome-extension-1.0.0.zip` | 12,528 bytes | `D87F44A8008502C908D47FE1986D6A4F4A149EEDE1B9558FFC1729E30CC3007C` |
 
-- 本輪最終建置時間：`2027-01-01 00:39:46 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 05:36:47 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -294,7 +296,7 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 
 ## 測試與驗收
 
-### 單元測試（`cargo test`：40 passed, 0 failed）
+### 單元測試（`cargo test`：41 passed, 0 failed；另有 `node tests\test_extension.js` 通過）
 - `i18n`：TABLE 四語完整性（無空字串、無重複 key、`{}` 佔位符數量一致）、四語查表與 `tf()` 格式化、**掃描所有原始檔**（含 `chrome.rs`、`bin/nmhost.rs` 等）中每個 `t("…")`／`tf("…")` 字面值都存在於 TABLE、動態 key（分類名、狀態名、aria2 錯誤碼 1–32、檔案關聯標籤、分類樹根標題）都有翻譯。
 - `ole_drop`：`text/uri-list` 忽略註解與非 URL 行、`magnet:` 與 BOM／尖括號清理、UTF-16 解碼遇 NUL 停止、HTML `href`／`src` 與 `&amp;` 還原。
 - `task`：大小／速度／剩餘時間／限速格式化、分類覆蓋 7 類與大小寫／邊界、URL 驗證、數值範圍與校驗值驗證、`apply_status` 欄位與名稱（`[METADATA]` 不覆蓋顯示名稱）、BT `seeder` 視為完成、`followedBy` 中繼資料 GID 追蹤、URL／路徑比對與匯入未知下載、missing 偵測、篩選計數與排序、TaskStore 序列化往返。
