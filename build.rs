@@ -4,6 +4,8 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/app.ico");
     // Re-run when sources change so BUILD_DATETIME reflects the build that produced the exe.
     println!("cargo:rerun-if-changed=src");
+    // The Chrome extension files are embedded into dl8.exe via include_str!/include_bytes!.
+    println!("cargo:rerun-if-changed=chrome-extension");
     println!("cargo:rerun-if-changed=build.rs");
 
     // Local build date/time with UTC offset, shown in the About dialog.

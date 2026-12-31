@@ -1,4 +1,4 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 06:55:00 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-01 build 07:26:54 UTC+09:00)
 ================================================================================
 
 cargo test: 41 passed, 0 failed
@@ -32,3 +32,7 @@ Notification click (live app check, user settings CloseToTray=1):
 
 Extension popup update: hint paragraph removed; always-visible "啟動 DL8" button; native-host launch
 restores a hidden DL8 window (verified: WM_CLOSE hides to tray -> nmhost launch -> window visible + ping running=true).
+
+Popup launch fix: popup.js now calls chrome.runtime.sendNativeMessage directly for ping/launch
+(no dependency on the background service worker's message port). Installed extension files verified
+identical to chrome-extension/ sources; DL8 launched via test and left running.
