@@ -11,7 +11,7 @@ const assert = require('assert');
 
 const CODE = fs.readFileSync(path.join(__dirname, '..', 'chrome-extension', 'background.js'), 'utf8');
 
-function loadEnv() {
+function loadEnv(configGuard = true) {
   const listeners = {};
   const calls = { cancel: [], erase: [], download: [], native: [], storage: [] };
   let enabled = true;
@@ -22,7 +22,11 @@ function loadEnv() {
       onMessage: { addListener() {} },
       sendNativeMessage(host, msg, cb) {
         calls.native.push({ host, msg });
-        cb({ ok: true, forwarded: true });
+        if (msg && msg.action === 'config') {
+          cb({ ok: true, chrome_burst_guard: configGuard });
+        } else {
+          cb({ ok: true, forwarded: true });
+        }
       },
     },
     contextMenus: {
@@ -92,8 +96,11 @@ function loadEnv() {
   assert.strictEqual(env.calls.download.length, 0, 'no restore on success');
   assert.strictEqual(env.isEnabled(), true);
 
-  // 5. Burst breaker: 6 fresh downloads pass, the 7th pauses interception and is left to Chrome.
-  const env2 = loadEnv();
+  const addCalls = (env) => env.calls.native.filter((x) => x.msg && x.msg.action === 'add');
+
+  // 5. Burst breaker (guard on, the default): 6 fresh downloads pass, the 7th pauses interception
+  // and is left to Chrome. Triggering the breaker asks DL8 for its config first.
+  const env2 = loadEnv(true);
   for (let i = 0; i < 6; i++) {
     await env2.listeners.onCreated({
       id: 100 + i,
@@ -102,7 +109,7 @@ function loadEnv() {
       startTime: new Date().toISOString(),
     });
   }
-  assert.strictEqual(env2.calls.native.length, 6, 'first six fresh downloads forwarded');
+  assert.strictEqual(addCalls(env2).length, 6, 'first six fresh downloads forwarded');
   assert.strictEqual(env2.isEnabled(), true);
   await env2.listeners.onCreated({
     id: 200,
@@ -111,8 +118,9 @@ function loadEnv() {
     startTime: new Date().toISOString(),
   });
   assert.strictEqual(env2.calls.cancel.length, 6, 'breaker download is not cancelled');
-  assert.strictEqual(env2.calls.native.length, 6, 'breaker download is not sent to DL8');
+  assert.strictEqual(addCalls(env2).length, 6, 'breaker download is not sent to DL8');
   assert.strictEqual(env2.isEnabled(), false, 'interception pauses itself after a burst');
+  assert.ok(env2.calls.native.some((x) => x.msg.action === 'config'), 'burst breaker asks DL8 for config');
   // While paused, even a fresh download is left alone in Chrome.
   await env2.listeners.onCreated({
     id: 201,
@@ -121,9 +129,32 @@ function loadEnv() {
     startTime: new Date().toISOString(),
   });
   assert.strictEqual(env2.calls.cancel.length, 6, 'paused extension leaves downloads to Chrome');
-  assert.strictEqual(env2.calls.native.length, 6);
+  assert.strictEqual(addCalls(env2).length, 6);
 
-  console.log('extension tests passed: startup replay ignored, fresh hand-off works, burst breaker pauses interception');
+  // 6. Guard disabled in DL8 options: bursts are allowed (fresh filter still applies).
+  const env3 = loadEnv(false);
+  for (let i = 0; i < 7; i++) {
+    await env3.listeners.onCreated({
+      id: 300 + i,
+      url: 'https://noguard.example/' + i + '.bin',
+      state: 'in_progress',
+      startTime: new Date().toISOString(),
+    });
+  }
+  assert.strictEqual(addCalls(env3).length, 7, 'guard off: 7th fresh download is still forwarded');
+  assert.strictEqual(env3.calls.cancel.length, 7);
+  assert.strictEqual(env3.isEnabled(), true, 'guard off: interception stays enabled');
+  // The history-replay filter is not optional: an old item is still ignored with guard off.
+  await env3.listeners.onCreated({
+    id: 399,
+    url: 'https://old.example/history.zip',
+    state: 'complete',
+    startTime: '2020-01-01T00:00:00.000Z',
+  });
+  assert.strictEqual(addCalls(env3).length, 7, 'guard off: old history still ignored');
+  assert.strictEqual(env3.calls.cancel.length, 7);
+
+  console.log('extension tests passed: startup replay ignored, fresh hand-off works, burst guard on pauses, guard-off option allows bursts');
 })().catch((e) => {
   console.error(e);
   process.exit(1);

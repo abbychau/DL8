@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 11 | 防爆閘要加 option | 選項→整合新增「啟用防爆閘（異常大量下載時暫停 Chrome 攔截與自動新增）」核取方塊，存入 `HKCU\Software\DL8\Settings\ChromeBurstGuard`（預設 1）。取消勾選後：Chrome 擴充功能不再因 10 秒 6 次而自動停用（透過原生主機 `action:"config"` 讀取設定），DL8 端也不再套用 10 秒 20 項上限；Chrome 歷史重播過濾永遠保持啟用。 |
 | 10 | Chrome 啟動重播下載歷史導致 DL8 被灌爆 | 過濾 Chrome `onCreated` 的歷史重播（只收 `state === "in_progress"`、`startTime` 新於 worker 啟動、1 分鐘內）；擴充功能 10 秒 6 次即自動停用攔截，DL8 端再加 10 秒 20 項防爆閘。詳見「Chrome 整合」 |
 | 9 | 關閉到系統匣也要對應 Alt+F4 | 移除 `Alt+F4 → CMD_EXIT` 加速鍵，Alt+F4 改由系統產生 `SC_CLOSE → WM_CLOSE`，與關閉按鈕同樣在勾選「關閉主視窗時最小化到系統匣」時隱藏到系統匣；「檔案 → 結束」（及系統匣選單「結束」）仍走 `CMD_EXIT` 真正結束。選單文字移除 Alt+F4 標示。 |
 | 8 | 懸浮窗「拖放連結到此」用不了 | 原因：`DragAcceptFiles`／`WM_DROPFILES` 只收檔案（`CF_HDROP`），從 Chrome 拖連結是 OLE 文字／URL 資料物件。新增 `src/ole_drop.rs`（`IDropTarget`），主視窗與懸浮窗都註冊 `RegisterDragDrop`，支援 `text/uri-list`、`UniformResourceLocatorW`、`text/x-moz-url`、`CF_UNICODETEXT`、`CF_TEXT`、HTML `href`／`src` 與 `CF_HDROP`；Drop 以 `WM_APP_EXTERNAL` 非同步處理。另修復 `FloatX/FloatY = -1` 被存成 0，導致懸浮窗在重開後跳到左上角的問題 |
@@ -88,7 +89,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **完成行為**：更新狀態與清單、狀態列訊息、可選氣球通知、可選自動開啟資料夾（`explorer /select,"路徑"`）。
 - **持久化**：`tasks.json` 於新增、狀態轉換、操作後立即原子寫回（tmp+rename），下載中每 2 秒存檔；程式被中途關閉也不遺失紀錄。重開後保留檔名、大小、路徑、URL／鏡像、分類（含手動覆寫）、建立／完成時間、錯誤訊息；未完成者透過 aria2 session＋`.aria2` 控制檔續傳；「從清單移除」的項目不再保留。
 - **重新下載**：刪除輸出檔與 `.aria2` 後以相同選項重新加入（BT 多檔任務只刪除任務根目錄下的檔案）。
-- **i18n**：預設繁體中文，支援 English／简体中文／日本語；所有選單、工具列、欄標題、狀態列、分類名、對話框、選項分頁、錯誤訊息、右鍵選單、系統匣與懸浮窗文字都經由 `i18n.rs` 的 `t()`／`tf()`；`TABLE` 共 **368 筆**四語翻譯。
+- **i18n**：預設繁體中文，支援 English／简体中文／日本語；所有選單、工具列、欄標題、狀態列、分類名、對話框、選項分頁、錯誤訊息、右鍵選單、系統匣與懸浮窗文字都經由 `i18n.rs` 的 `t()`／`tf()`；`TABLE` 共 **371 筆**四語翻譯。
 
 ### 檔案關聯
 - 沿用 8-Zip 的可逆備份與 `UserChoice` 雜湊原則：在 `HKCU\Software\Classes` 註冊 `DL8.Torrent`、`DL8.Metalink`、`DL8.Magnet` 與 `Software\DL8\Capabilities`（含 `RegisteredApplications`）；套用時先把既有 class 預設值備份到 `Software\DL8\AssocBackup\<id>`，再寫入預設值與 `OpenWithProgids`，並以正確的 `UserChoice`（ProgId＋Hash，含 SID 與分鐘級時間戳）立即成為預設程式；取消勾選並套用時只還原／刪除 DL8 自己寫入的值，若 `UserChoice` 指向 DL8 才刪除該 key，絕不更動其他程式的登錄資料。
@@ -108,7 +109,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **原生訊息主機** `dl8-nmhost.exe`（`src/bin/nmhost.rs`，Chrome 以 stdin/stdout 四 byte little-endian 長度前綴 JSON 啟動）：
   - 支援 `{"action":"ping"}` → `{"ok":true,"app":"DL8","version":"0.1.0",...}`；`{"action":"status"}`；`{"action":"add","url":"..."}`。
   - 用 `FindWindowW("Dl8MainWindow")` 找主視窗；若 DL8 沒開，會自動啟動同資料夾的 `dl8.exe` 並等待視窗出現（最多 8 秒），再以 `SendMessageTimeoutW(WM_COPYDATA, dwData=0x38444C32, ...)` 把 URL 交給 DL8。DL8 以非同步 `WM_APP_EXTERNAL` 處理，直接建立任務並開始下載（`handle_external_items_auto`），不彈新增下載對話框。
-- **防止 Chrome 歷史下載重播（2027-01-01 修正）**：Chrome 啟動時會對「下載歷史」裡的舊項目重複觸發 `chrome.downloads.onCreated`（Chromium 長年 quirk）。擴充功能現在只攔截 `state === "in_progress"` 且 `startTime` 在服務工作執行個體啟動前 5 秒內／1 分鐘內的新下載；舊歷史項目直接忽略。另加 burst breaker：10 秒內超過 6 次新下載就自動暫停攔截（`enabled=false`）並把之後的下載留給 Chrome；DL8 端 `handle_external_items_auto` 也有 10 秒內最多 20 項的防爆閘。`node tests\test_extension.js` 以模擬 `chrome` API 驗證舊歷史被忽略、正常下載交給 DL8、第 7 次爆發會暫停攔截。
+- **防止 Chrome 歷史下載重播（2027-01-01 修正）**：Chrome 啟動時會對「下載歷史」裡的舊項目重複觸發 `chrome.downloads.onCreated`（Chromium 長年 quirk）。擴充功能現在只攔截 `state === "in_progress"` 且 `startTime` 在服務工作執行個體啟動前 5 秒內／1 分鐘內的新下載；舊歷史項目直接忽略。另加 burst breaker（防爆閘，可在「選項 → 整合」取消勾選）：10 秒內超過 6 次新下載就自動暫停攔截（`enabled=false`）並把之後的下載留給 Chrome；DL8 端 `handle_external_items_auto` 也有 10 秒內最多 20 項的防爆閘。擴充功能透過原生主機 `action:"config"` 讀取 `ChromeBurstGuard` 設定，設為 0 時兩層上限都不套用（Chrome 歷史重播過濾仍保持啟用）。`node tests\test_extension.js` 以模擬 `chrome` API 驗證舊歷史被忽略、正常下載交給 DL8、防爆閘開啟時第 7 次爆發會暫停攔截、防爆閘關閉時仍可連續交給 DL8（舊歷史仍被忽略）。
 - **關閉整合**：取消勾選並按套用／確定會刪除 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、manifest 與 `%LOCALAPPDATA%\DL8\chrome\`，並把 `ChromeIntegration` 設回 0；不會動到其他程式的登錄。
 - **載入方式**：在 Chrome 開 `chrome://extensions/` → 開發者模式 → 載入未封裝項目 → 選擇 `%LOCALAPPDATA%\DL8\chrome\extension`（按選項裡的「開啟資料夾」可直接開啟）。此擴充功能未上架 Chrome Web Store。
 
@@ -174,13 +175,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,254,336 bytes | `DA405521007103D6E645CE34322F690FAE8B390EFE6CDCDAE8D336531C993B37` |
-| `dist\dl8-nmhost.exe` | 923,648 bytes | `F8EE6629B251DA52725336300CD9976ADEAC479728F719A6DF478BF38A40394E` |
+| `dist\dl8.exe` | 2,257,920 bytes | `A70A36CEBBE48C20D2DA331DEBDA3D931F700AD93E06D1C296A1518E336B93FF` |
+| `dist\dl8-nmhost.exe` | 925,696 bytes | `DEDA35250C1A141C7194E259CA0C33DB7B3DE595D208F8D6295ABE19E9C651C7` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,595,011 bytes | `D9442BB27BC830346BEEEFAAAA31F0E6E8D0F2B6E134D1DC0F35D353825A84B9` |
-| `release\DL8-chrome-extension-1.0.0.zip` | 13,412 bytes | `380ACB75467B58F1C117252E840F90DF8F3FE2B3C3D16B36C9D902A38A691ED8` |
+| `release\DL8-0.1.0-win64.zip` | 4,597,325 bytes | `8C4806274B98DDE9CF5664F81A562AC5EAFD5447D04A963BF4C13A9BA5C25D23` |
+| `release\DL8-chrome-extension-1.0.0.zip` | 13,671 bytes | `01CE7CA6B996D138CD657554022A5300324A8C91256F50775CD34863A263F4B9` |
 
-- 本輪最終建置時間：`2027-01-01 05:36:47 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 05:42:58 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -210,7 +211,7 @@ src/
                   CF_UNICODETEXT、HTML）與 CF_HDROP，Drop 時排入 WM_APP_EXTERNAL
   chrome.rs       Chrome 整合：內嵌擴充功能檔案、寫出 manifest／extension、註冊／移除
                   HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost、狀態查詢、開啟資料夾
-  i18n.rs         Lang、t()/tf()、TABLE（368 筆 × 4 語）、字面掃描與動態 key 測試
+  i18n.rs         Lang、t()/tf()、TABLE（371 筆 × 4 語）、字面掃描與動態 key 測試
   dialogs.rs      新增下載、刪除確認、自訂限速、關於（DL8 圖示與連結）、內容／屬性、日誌檢視器
   options_dlg.rs  選項對話框（六分頁、套用／取消／確定、重新開啟以切換語言、驗證、重設、Chrome 整合控制項）
   shell.rs        剪貼簿讀寫、IFileOpenDialog 選檔／選資料夾、ShellExecute、explorer /select、文字檔讀取
@@ -246,7 +247,7 @@ docs/             23 張截圖 PNG
 ```
 
 ### 設定登錄值（`HKCU\Software\DL8\Settings`）
-`Language`、`DefaultDir`、`MonitorClipboard`、`ClipboardAutoStart`、`OpenFolderOnComplete`、`NotifyOnComplete`、`MinimizeToTray`、`CloseToTray`、`ShowTrayIcon`、`ConfirmExitActive`、`MaxConcurrent`、`MaxConnPerServer`、`DefaultSplit`、`MinSplitSizeMB`、`MaxOverallLimitKB`、`MaxRetries`、`TimeoutSecs`、`Resume`、`FileAllocation`、`ShowAddDialog`、`ProxyMode`、`ProxyHost`、`ProxyPort`、`ProxyUser`、`ProxyPass`、`BtListenPort`、`BtDht`、`BtLpd`、`BtPex`、`BtMaxPeers`、`SeedRatio`、`SeedTimeMin`、`SeedAfterComplete`、`ShowTree`、`ShowFloat`、`FloatTopmost`、`RememberWindow`、`DblclickAction`、`ShowDetails`、`Aria2Path`、`RpcPort`、`SessionRestore`、`ExtraArgs`、**`ChromeIntegration`**、`WindowPlacement`、`TreeWidth`、`DetailsHeight`、`SortCol`（儲存為 col+1，讓 -1 可往返）、`SortAsc`、`FloatX`、`FloatY`、`ColWidths`。
+`Language`、`DefaultDir`、`MonitorClipboard`、`ClipboardAutoStart`、`OpenFolderOnComplete`、`NotifyOnComplete`、`MinimizeToTray`、`CloseToTray`、`ShowTrayIcon`、`ConfirmExitActive`、`MaxConcurrent`、`MaxConnPerServer`、`DefaultSplit`、`MinSplitSizeMB`、`MaxOverallLimitKB`、`MaxRetries`、`TimeoutSecs`、`Resume`、`FileAllocation`、`ShowAddDialog`、`ProxyMode`、`ProxyHost`、`ProxyPort`、`ProxyUser`、`ProxyPass`、`BtListenPort`、`BtDht`、`BtLpd`、`BtPex`、`BtMaxPeers`、`SeedRatio`、`SeedTimeMin`、`SeedAfterComplete`、`ShowTree`、`ShowFloat`、`FloatTopmost`、`RememberWindow`、`DblclickAction`、`ShowDetails`、`Aria2Path`、`RpcPort`、`SessionRestore`、`ExtraArgs`、**`ChromeIntegration`**、**`ChromeBurstGuard`**、`WindowPlacement`、`TreeWidth`、`DetailsHeight`、`SortCol`（儲存為 col+1，讓 -1 可往返）、`SortAsc`、`FloatX`、`FloatY`、`ColWidths`。
 
 Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`（預設值＝manifest 路徑）。
 
@@ -273,6 +274,7 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 | session 保存與還原 | 開 | 做種比例／時間 | 1.0／0 分鐘（0=不限） |
 | 額外 aria2 參數 | 空 | 完成後做種（BT） | 開 |
 | **Chrome 整合** | **關** | 擴充功能 ID（固定） | `oldiiegaabmngjnkeoekmepddfoklmdg` |
+| **Chrome 防爆閘** | **開**（可在選項→整合取消） | | |
 
 ---
 

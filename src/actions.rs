@@ -308,8 +308,9 @@ pub(crate) fn chrome_auto_rate_ok(
 /// Items sent by the Chrome native messaging host: add and start immediately, without the Add
 /// dialog, so Chrome integration behaves like a native download hand-off.
 pub fn handle_external_items_auto(app_ptr: *mut AppState, items: Vec<String>) {
+    let guard_enabled = unsafe { (&*app_ptr).settings.chrome_burst_guard };
     let now = std::time::Instant::now();
-    {
+    if guard_enabled {
         let app = unsafe { &mut *app_ptr };
         if !chrome_auto_rate_ok(&mut app.chrome_auto_times, now, items.len()) {
             // Defence in depth against browser/extension bugs replaying old download history.

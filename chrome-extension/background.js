@@ -76,12 +76,29 @@ function isFreshRealDownload(item, nowMs) {
   return true;
 }
 
-function allowHandoff(nowMs) {
-  const now = typeof nowMs === 'number' ? nowMs : Date.now();
+function pruneHandoffs(now) {
   handoffTimes = handoffTimes.filter((t) => now - t < BURST_WINDOW_MS);
-  if (handoffTimes.length >= BURST_MAX) return false;
-  handoffTimes.push(now);
-  return true;
+}
+
+/* Burst query:
+ *  - returns true  -> proceed (and record this hand-off)
+ *  - returns false -> guard tripped; caller pauses interception
+ * The DL8 option "ChromeBurstGuard" (default on) can be turned off by the user; when it is off,
+ * bursts are allowed and only the history-replay filter remains active. */
+async function handoffAllowed(nowMs) {
+  const now = typeof nowMs === 'number' ? nowMs : Date.now();
+  pruneHandoffs(now);
+  if (handoffTimes.length < BURST_MAX) {
+    handoffTimes.push(now);
+    return true;
+  }
+  const cfg = await sendToHost({ action: 'config' });
+  const guardEnabled = !(cfg && cfg.ok && cfg.chrome_burst_guard === false);
+  if (!guardEnabled) {
+    handoffTimes.push(now);
+    return true;
+  }
+  return false;
 }
 
 function isGuarded(url) {
@@ -135,9 +152,10 @@ chrome.downloads.onCreated.addListener(async (item) => {
   if (!(await isEnabled())) return;
   if (isGuarded(item.url)) return;
 
-  // Safety valve: if too many downloads arrive in a burst, stop intercepting and leave them to
-  // Chrome, then switch interception off so the user can review what is happening.
-  if (!allowHandoff()) {
+  // Safety valve: if too many downloads arrive in a burst and DL8's burst guard is enabled,
+  // stop intercepting and leave them to Chrome, then switch interception off so the user can
+  // review what is happening. Users can disable the guard in DL8 -> Options -> Integration.
+  if (!(await handoffAllowed(Date.now()))) {
     try {
       await chrome.storage.local.set({ enabled: false });
     } catch (e) {}

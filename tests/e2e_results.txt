@@ -1,25 +1,23 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 05:36:47 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-01 build 05:42:58 UTC+09:00)
 ================================================================================
 
 cargo test: 41 passed, 0 failed
-  - i18n literal scan + dynamic keys (4 languages), task, aria2, settings, worker, build info
+  - i18n literal scan + dynamic keys (371 entries, 4 languages), task, aria2, settings, worker, build info
   - ole_drop parsing helpers (uri-list, magnet/BOM, UTF-16 NUL, HTML href/src)
-  - actions::chrome_auto_burst_guard_limits_and_recovers (20 items / 10 s app-side guard)
+  - actions::chrome_auto_burst_guard_limits_and_recovers (20 items / 10 s guard)
 
 node tests\test_extension.js: passed (no browser needed)
   - Chrome startup replay (old complete/interrupted downloads, stale in_progress) is ignored and
     NOT cancelled / forwarded / re-downloaded
   - fresh in_progress download is cancelled in Chrome and handed to DL8
-  - 7th fresh download within the burst window is left to Chrome, interception pauses itself
+  - burst guard ON (default): 7th fresh download in 10 s is left to Chrome, interception pauses
+  - burst guard OFF (DL8 option ChromeBurstGuard=0): all fresh downloads are still handed to DL8,
+    interception stays enabled; old history replay is still ignored (filter is not optional)
 
-E2E suites are split so each change only runs what it touches:
-  python tests\e2e_drag.py              # drag only
-  python tests\e2e_integrations.py      # Chrome integration + About + drag
-  python tests\e2e.py --suite shell     # tray / floating / About
-  python tests\e2e.py --all             # everything (release only)
+dl8-nmhost.exe `{"action":"config"}`: returns chrome_burst_guard=true by default, false when
+HKCU\Software\DL8\Settings\ChromeBurstGuard=0 (verified both).
 
-Recent targeted E2E results on this 0.1.0 line:
-  - Chrome integration + About + browser link drag (s12-s14): 39 passed, 0 failed
-  - tray/Alt+F4 + About (--suite shell, s10+s13): 22 passed, 0 failed
-  - Full s1-s11 regression (135 checks) passed on an earlier 0.1.0 build; not rerun for these
-    small, isolated changes.
+E2E suites are split; not rerun for this small option-only change:
+  python tests\e2e_drag.py / tests\e2e_integrations.py / tests\e2e.py --suite <name> / --all
+  Earlier on this 0.1.0 line: s12-s14 integrations 39 passed; s10+s13 shell 22 passed;
+  full s1-s11 regression (135 checks) passed on an earlier build.

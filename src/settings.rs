@@ -150,6 +150,8 @@ pub struct Settings {
     pub extra_args: String,
     // 整合
     pub chrome_integration: bool,
+    /// Pause Chrome interception / auto-add when abnormal download bursts are detected.
+    pub chrome_burst_guard: bool,
     // 介面狀態（由程式記錄，不在選項對話框編輯）
     pub window_placement: Option<Vec<u8>>,
     pub tree_width: i32,
@@ -208,6 +210,7 @@ impl Default for Settings {
             session_restore: true,
             extra_args: String::new(),
             chrome_integration: false,
+            chrome_burst_guard: true,
             window_placement: None,
             tree_width: 190,
             details_height: 158,
@@ -329,6 +332,7 @@ impl Settings {
         s.session_restore = k.get_bool("SessionRestore", s.session_restore);
         s.extra_args = k.get_sz("ExtraArgs").unwrap_or_default();
         s.chrome_integration = k.get_bool("ChromeIntegration", s.chrome_integration);
+        s.chrome_burst_guard = k.get_bool("ChromeBurstGuard", s.chrome_burst_guard);
         s.window_placement = k.get_binary("WindowPlacement").filter(|b| !b.is_empty());
         s.tree_width = k.get_dword("TreeWidth").map(|v| v as i32).unwrap_or(s.tree_width);
         s.details_height = k.get_dword("DetailsHeight").map(|v| v as i32).unwrap_or(s.details_height);
@@ -394,6 +398,7 @@ impl Settings {
         k.set_dword("SessionRestore", self.session_restore as u32);
         k.set_sz("ExtraArgs", &self.extra_args);
         k.set_dword("ChromeIntegration", self.chrome_integration as u32);
+        k.set_dword("ChromeBurstGuard", self.chrome_burst_guard as u32);
         match &self.window_placement {
             Some(b) if !b.is_empty() => {
                 k.set_binary("WindowPlacement", b);

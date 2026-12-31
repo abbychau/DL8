@@ -84,9 +84,10 @@ const OPT_CHROME_ENABLE: usize = 600;
 const OPT_CHROME_OPEN: usize = 601;
 const OPT_CHROME_PATH: usize = 602;
 const OPT_CHROME_STATUS: usize = 603;
+const OPT_CHROME_GUARD: usize = 604;
 
 const OPT_W: i32 = 744;
-const OPT_H: i32 = 592;
+const OPT_H: i32 = 660;
 
 const BN_CLICKED_I: u32 = 0;
 
@@ -156,6 +157,7 @@ struct OptCtl {
     chrome_open: HWND,
     chrome_path: HWND,
     chrome_status: HWND,
+    chrome_guard: HWND,
 }
 
 enum Outcome {
@@ -526,17 +528,20 @@ fn build_controls(st: &mut OptDlg) {
     p.push(apply_assoc);
     p.push(ui.label_gray(dlg, t("勾選要由 DL8 開啟的類型，再按「套用關聯」。取消勾選並套用會還原先前的登錄值；絕不更動其他程式的設定。"), 176, 150, 524, 44));
 
-    p.push(ui.group(dlg, t("Chrome 整合"), 28, 224, 684, 282));
+    p.push(ui.group(dlg, t("Chrome 整合"), 28, 224, 684, 334));
     let chrome_enable = ui.checkbox(dlg, t("啟用 Chrome 整合（攔截 Chrome 下載並交給 DL8）"), 44, 254, 620, 22, OPT_CHROME_ENABLE);
     p.push(chrome_enable);
-    p.push(ui.label_gray(dlg, t("啟用後按「套用」或「確定」會註冊 Chrome 原生訊息主機，並把擴充功能寫到本機資料夾。擴充功能會攔截 http／https／ftp 下載與右鍵連結，直接交給 DL8。"), 44, 282, 650, 44));
-    p.push(ui.label(dlg, t("擴充功能資料夾："), 44, 340, 116, 20));
-    let chrome_path = ui.edit(dlg, &crate::chrome::extension_dir().to_string_lossy(), 162, 336, 400, 26, OPT_CHROME_PATH, false, true);
+    p.push(ui.label_gray(dlg, t("啟用後按「套用」或「確定」會註冊 Chrome 原生訊息主機，並把擴充功能寫到本機資料夾。擴充功能會攔截 http／https／ftp 下載與右鍵連結，直接交給 DL8。"), 44, 280, 650, 40));
+    let chrome_guard = ui.checkbox(dlg, t("啟用防爆閘（異常大量下載時暫停 Chrome 攔截與自動新增）"), 44, 324, 650, 22, OPT_CHROME_GUARD);
+    p.push(chrome_guard);
+    p.push(ui.label_gray(dlg, t("防爆閘：Chrome 10 秒內超過 6 次攔截會自動暫停攔截；DL8 10 秒內最多自動新增 20 項。取消勾選可停用（Chrome 歷史重播過濾仍保持啟用）。"), 44, 348, 650, 42));
+    p.push(ui.label(dlg, t("擴充功能資料夾："), 44, 398, 116, 20));
+    let chrome_path = ui.edit(dlg, &crate::chrome::extension_dir().to_string_lossy(), 162, 394, 400, 26, OPT_CHROME_PATH, false, true);
     p.push(chrome_path);
-    let chrome_open = ui.button(dlg, t("開啟資料夾"), 574, 335, 108, 28, OPT_CHROME_OPEN, false);
+    let chrome_open = ui.button(dlg, t("開啟資料夾"), 574, 393, 108, 28, OPT_CHROME_OPEN, false);
     p.push(chrome_open);
-    p.push(ui.label(dlg, t("狀態："), 44, 378, 50, 20));
-    let chrome_status = ui.label_gray(dlg, "", 98, 378, 590, 20);
+    p.push(ui.label(dlg, t("狀態："), 44, 436, 50, 20));
+    let chrome_status = ui.label_gray(dlg, "", 98, 436, 590, 20);
     if !chrome_status.0.is_null() {
         unsafe {
             SetWindowLongPtrW(chrome_status, GWLP_ID, OPT_CHROME_STATUS as isize);
@@ -549,7 +554,7 @@ fn build_controls(st: &mut OptDlg) {
             "安裝步驟：\n1. 按「開啟資料夾」開啟已寫出的擴充功能資料夾。\n2. 在 Chrome 網址列輸入 chrome://extensions/ 並開啟「開發者模式」。\n3. 按「載入未封裝項目」，選擇上方資料夾（擴充功能 ID：{}）。",
             &[crate::chrome::CHROME_EXTENSION_ID],
         ),
-        44, 406, 650, 82,
+        44, 464, 650, 82,
     ));
     st.pages[5] = p;
     st.c.apply_assoc = apply_assoc;
@@ -559,6 +564,7 @@ fn build_controls(st: &mut OptDlg) {
     st.c.chrome_open = chrome_open;
     st.c.chrome_path = chrome_path;
     st.c.chrome_status = chrome_status;
+    st.c.chrome_guard = chrome_guard;
 
     // ---------------- Footer ----------------
     let reset_all = ui.button(dlg, t("重設所有設定"), 24, OPT_H - 46, 150, 30, OPT_RESET_ALL, false);
@@ -632,6 +638,7 @@ fn load_controls(st: &OptDlg) {
         }
         // Chrome integration
         set_checked(c.chrome_enable, d.chrome_integration);
+        set_checked(c.chrome_guard, d.chrome_burst_guard);
         set_text(c.chrome_path, &crate::chrome::extension_dir().to_string_lossy());
     }
     update_proxy_enabled(st);
@@ -795,6 +802,7 @@ fn read_controls(st: &OptDlg) -> Result<Settings, String> {
     s.session_restore = checked(c.session_restore);
     s.extra_args = get_text(c.extra_args).trim().to_string();
     s.chrome_integration = checked(c.chrome_enable);
+    s.chrome_burst_guard = checked(c.chrome_guard);
     s.sanitize();
     Ok(s)
 }

@@ -11,9 +11,13 @@ use std::io::{Read, Write};
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use windows::core::w;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::core::{w, PCWSTR};
+use windows::Win32::Foundation::{HWND, LPARAM, WIN32_ERROR, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows::Win32::System::Registry::{
+    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ, REG_DWORD,
+    REG_VALUE_TYPE,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowW, SendMessageTimeoutW, SEND_MESSAGE_TIMEOUT_FLAGS,
 };
@@ -71,6 +75,48 @@ fn ensure_main() -> Option<HWND> {
     None
 }
 
+fn read_hkcu_dword(path: &str, value: &str) -> Option<u32> {
+    let path_w: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    let name_w: Vec<u16> = value.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let mut key = HKEY::default();
+        let rc = RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(path_w.as_ptr()),
+            None,
+            KEY_READ,
+            &mut key,
+        );
+        if rc != WIN32_ERROR(0) {
+            return None;
+        }
+        let mut ty = REG_VALUE_TYPE(0);
+        let mut data = [0u8; 4];
+        let mut cb = 4u32;
+        let rc = RegQueryValueExW(
+            key,
+            PCWSTR(name_w.as_ptr()),
+            None,
+            Some(&mut ty),
+            Some(data.as_mut_ptr()),
+            Some(&mut cb),
+        );
+        let _ = RegCloseKey(key);
+        if rc == WIN32_ERROR(0) && ty == REG_DWORD && cb == 4 {
+            Some(u32::from_le_bytes(data))
+        } else {
+            None
+        }
+    }
+}
+
+/// Whether DL8's burst guard is enabled. Defaults to true if the setting is missing.
+fn chrome_burst_guard_enabled() -> bool {
+    read_hkcu_dword("Software\\DL8\\Settings", "ChromeBurstGuard")
+        .map(|v| v != 0)
+        .unwrap_or(true)
+}
+
 fn forward(items: &[String], auto_add: bool) -> Result<(), String> {
     if items.is_empty() {
         return Err("no URL supplied".to_string());
@@ -119,6 +165,7 @@ fn main() {
             "host": "dl8-nmhost",
         }),
         "status" => json!({ "ok": true, "running": find_main().is_some() }),
+        "config" => json!({ "ok": true, "chrome_burst_guard": chrome_burst_guard_enabled() }),
         "add" => {
             let url = msg.get("url").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             if url.is_empty() {
