@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DL8 下載整合</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; width: 310px; font: 13px/1.5 "Segoe UI", "Microsoft JhengHei UI", sans-serif; color: #1f2937; background: #f8fafc; }
+    header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #1565c0; color: #fff; }
+    header img { width: 28px; height: 28px; }
+    header strong { font-size: 15px; letter-spacing: .3px; }
+    main { padding: 14px 16px 16px; }
+    label.toggle { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #fff; border: 1px solid #dbe4ef; border-radius: 10px; cursor: pointer; }
+    label.toggle input { margin-top: 2px; accent-color: #1565c0; }
+    p.hint { margin: 10px 0 12px; color: #64748b; font-size: 12px; }
+    button { width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: #1565c0; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0d4f9e; }
+    button:disabled { opacity: .6; cursor: default; }
+    #status { margin-top: 10px; min-height: 18px; font-size: 12px; color: #475569; word-break: break-word; }
+    #status.ok { color: #15803d; }
+    #status.err { color: #b91c1c; }
+    code { font: 11px/1.4 Consolas, monospace; color: #334155; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="" />
+    <strong>DL8 下載整合</strong>
+  </header>
+  <main>
+    <label class="toggle">
+      <input id="enabled" type="checkbox" checked />
+      <span>攔截 Chrome 下載並交給 DL8<br /><span style="color:#64748b;font-size:12px">blob: 與 data: 連結仍由 Chrome 下載</span></span>
+    </label>
+    <p class="hint">也可以在連結上按右鍵，選「使用 DL8 下載連結」。需要 DL8 選項 → 整合 →「啟用 Chrome 整合」。</p>
+    <button id="test" type="button">測試與 DL8 的連線</button>
+    <div id="status" role="status"></div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

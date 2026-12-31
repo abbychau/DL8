@@ -1,0 +1,56 @@
+#pragma code_page(65001)
+#include <winresrc.h>
+
+#define IDI_APP_ICON 101
+#define IDI_TOOL_ADD 201
+#define IDI_TOOL_START 202
+#define IDI_TOOL_PAUSE 203
+#define IDI_TOOL_START_ALL 204
+#define IDI_TOOL_PAUSE_ALL 205
+#define IDI_TOOL_DELETE 206
+#define IDI_TOOL_FOLDER 207
+#define IDI_TOOL_OPTIONS 208
+#define IDI_TOOL_REFRESH 209
+
+LANGUAGE 4, 1
+
+IDI_APP_ICON ICON "app.ico"
+IDI_TOOL_ADD ICON "icons\\add.ico"
+IDI_TOOL_START ICON "icons\\start.ico"
+IDI_TOOL_PAUSE ICON "icons\\pause.ico"
+IDI_TOOL_START_ALL ICON "icons\\start_all.ico"
+IDI_TOOL_PAUSE_ALL ICON "icons\\pause_all.ico"
+IDI_TOOL_DELETE ICON "icons\\delete.ico"
+IDI_TOOL_FOLDER ICON "icons\\folder.ico"
+IDI_TOOL_OPTIONS ICON "icons\\options.ico"
+IDI_TOOL_REFRESH ICON "icons\\refresh.ico"
+1 RT_MANIFEST "dl8.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,1,0,0
+ PRODUCTVERSION 0,1,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040404b0"
+        BEGIN
+            VALUE "CompanyName", "DL8 Project"
+            VALUE "FileDescription", "DL8 下載管理員"
+            VALUE "FileVersion", "0.1.0.0"
+            VALUE "InternalName", "dl8"
+            VALUE "LegalCopyright", "Copyright (C) 2026 DL8 Project"
+            VALUE "OriginalFilename", "dl8.exe"
+            VALUE "ProductName", "DL8"
+            VALUE "ProductVersion", "0.1.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x404, 1200
+    END
+END

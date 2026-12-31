@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@source "./index.html";
+@source "./app.js";
+
+/* Stock daisyUI light/dark themes with their original colours — no custom theme overrides. */
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+  logs: false;
+}

@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "DL8 下載整合",
+  "short_name": "DL8",
+  "version": "1.0.0",
+  "description": "將 Chrome 的下載與連結交給 DL8 下載管理員。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAueAxGMquAQbq1XulfjjZcLEqpNQYFWf4MgSCvEw4OsMqetph0e/KfMj4C9Cl0TheTBJ3kbBt8SbsU0TTsBWjeJgM7MtsaKEAxdQYdq2FBQOlC91K8JpkzCF7C/8nVJ44p5B+wgw5PZiwUd7aUE2/0UIgRXTXrkmS1hREZqUTZA5X65mhhF1pnHirF3I2T0Tokaoc4PtwEsb+TFspH15oIlq61T3ePmx89M+HRbLhDNZiFbDzEABN7iljIzdPH6A/Y9b89vRlFZWTo1fESkWNL/jRFb+NO8CZlUcJ7spe6lEK6YK8PWsQ+vOLvazpA7FL4j+SW26KRzV8CdXJ9SK+iQIDAQAB",
+  "permissions": ["downloads", "contextMenus", "storage", "nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "DL8 下載整合",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

@@ -1,0 +1,12 @@
+/target/
+/dist/*.pdb
+/dist/dl8_dbg.exe
+/release/
+/web/node_modules/
+/web/dist/
+/tests/serve/
+/tests/seed/
+/tests/logs/
+/tests/__pycache__/
+/tools/__pycache__/
+*.tmp
