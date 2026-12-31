@@ -184,5 +184,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     sendToHost({ action: 'ping' }).then(sendResponse);
     return true;
   }
+  if (msg && msg.type === 'launch-host') {
+    sendToHost({ action: 'launch' }).then(sendResponse);
+    return true;
+  }
   return false;
 });

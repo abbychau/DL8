@@ -1,23 +1,27 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 05:42:58 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-01 build 05:49:43 UTC+09:00)
 ================================================================================
 
 cargo test: 41 passed, 0 failed
   - i18n literal scan + dynamic keys (371 entries, 4 languages), task, aria2, settings, worker, build info
-  - ole_drop parsing helpers (uri-list, magnet/BOM, UTF-16 NUL, HTML href/src)
-  - actions::chrome_auto_burst_guard_limits_and_recovers (20 items / 10 s guard)
+  - ole_drop parsing helpers, actions::chrome_auto_burst_guard_limits_and_recovers
 
 node tests\test_extension.js: passed (no browser needed)
-  - Chrome startup replay (old complete/interrupted downloads, stale in_progress) is ignored and
-    NOT cancelled / forwarded / re-downloaded
+  - Chrome startup replay (old complete/interrupted downloads, stale in_progress) is ignored
   - fresh in_progress download is cancelled in Chrome and handed to DL8
   - burst guard ON (default): 7th fresh download in 10 s is left to Chrome, interception pauses
-  - burst guard OFF (DL8 option ChromeBurstGuard=0): all fresh downloads are still handed to DL8,
-    interception stays enabled; old history replay is still ignored (filter is not optional)
+  - burst guard OFF (ChromeBurstGuard=0): bursts still forwarded, history replay still ignored
 
-dl8-nmhost.exe `{"action":"config"}`: returns chrome_burst_guard=true by default, false when
-HKCU\Software\DL8\Settings\ChromeBurstGuard=0 (verified both).
+dl8-nmhost.exe protocol checks (framed JSON):
+  - {"action":"config"} -> chrome_burst_guard true by default / false when ChromeBurstGuard=0
+  - {"action":"ping"} with DL8 closed -> ok:true, running:false; after {"action":"launch"} ->
+    running:true and DL8 main window exists; closing DL8 works normally
+  - launch spawns dl8.exe with stdin/stdout/stderr = NUL so Chrome's native-message pipe is not held
 
-E2E suites are split; not rerun for this small option-only change:
+Chrome extension popup (popup.html / popup.js):
+  - shows "原生訊息主機運作正常…但 DL8 主程式尚未啟動" when ping.running is false
+  - shows a "啟動 DL8 主程式" button that sends launch-host -> native host action "launch"
+
+E2E suites are split; not rerun for this small popup/ping change:
   python tests\e2e_drag.py / tests\e2e_integrations.py / tests\e2e.py --suite <name> / --all
   Earlier on this 0.1.0 line: s12-s14 integrations 39 passed; s10+s13 shell 22 passed;
   full s1-s11 regression (135 checks) passed on an earlier build.

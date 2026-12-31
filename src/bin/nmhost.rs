@@ -65,7 +65,12 @@ fn ensure_main() -> Option<HWND> {
     if !gui.is_file() {
         return None;
     }
-    std::process::Command::new(&gui).spawn().ok()?;
+    std::process::Command::new(&gui)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
     for _ in 0..160 {
         std::thread::sleep(Duration::from_millis(50));
         if let Some(h) = find_main() {
@@ -163,7 +168,13 @@ fn main() {
             "app": "DL8",
             "version": env!("CARGO_PKG_VERSION"),
             "host": "dl8-nmhost",
+            // True only when the GUI process is actually running (its main window exists).
+            "running": find_main().is_some(),
         }),
+        "launch" => match ensure_main() {
+            Some(_) => json!({ "ok": true, "running": true }),
+            None => json!({ "ok": false, "error": "dl8.exe was not found next to dl8-nmhost.exe or could not be started" }),
+        },
         "status" => json!({ "ok": true, "running": find_main().is_some() }),
         "config" => json!({ "ok": true, "chrome_burst_guard": chrome_burst_guard_enabled() }),
         "add" => {
