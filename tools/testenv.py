@@ -36,6 +36,15 @@ def prepare():
     make_file("archive.zip", 128 * 1024, 45)
     make_file("setup.exe", 160 * 1024, 46)
     make_file("magnet_only.dat", 64 * 1024, 47)
+    # Full-viewport link used by the E2E OLE link-drag test (s14_drag_link).
+    drag_html = os.path.join(SERVE, "dragtest.html")
+    with open(drag_html, "w", encoding="utf-8") as f:
+        f.write(
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>DL8-DRAG-TEST</title>"
+            "<style>html,body{margin:0;height:100%}a{display:flex;align-items:center;justify-content:center;"
+            "width:100vw;height:100vh;font:bold 42px sans-serif;color:#fff;background:#1565c0;text-decoration:none}</style>"
+            "</head><body><a id=\"lnk\" href=\"http://127.0.0.1:8799/file2m.bin\">DRAG THIS LINK TO DL8</a></body></html>"
+        )
 
 
 def start():

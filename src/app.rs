@@ -252,6 +252,9 @@ pub struct AppState {
     pub pending_external: Vec<String>,
     /// Items from Chrome integration (native messaging host): added directly and started.
     pub pending_external_auto: Vec<String>,
+    /// OLE drop targets (links/text dragged from browsers) for the main and floating windows.
+    pub main_drop_target: Option<windows::Win32::System::Ole::IDropTarget>,
+    pub float_drop_target: Option<windows::Win32::System::Ole::IDropTarget>,
 }
 
 impl AppState {
@@ -331,6 +334,8 @@ impl AppState {
             status_wide: [Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()],
             pending_external: Vec::new(),
             pending_external_auto: Vec::new(),
+            main_drop_target: None,
+            float_drop_target: None,
         }
     }
 
@@ -1671,6 +1676,7 @@ pub fn apply_float(app: &mut AppState) {
             };
             app.float_hwnd = floatwnd::create(app.hwnd, app.dpi, x, y, app.settings.float_topmost).unwrap_or_default();
             if !app.float_hwnd.0.is_null() {
+                app.float_drop_target = crate::ole_drop::register(app.float_hwnd);
                 unsafe {
                     let _ = ShowWindow(app.float_hwnd, SW_SHOWNOACTIVATE);
                 }
@@ -1994,6 +2000,7 @@ fn on_create(hwnd: HWND) -> bool {
     app.details_h = s(dpi, app.settings.details_height);
     app.fonts = Fonts::create(dpi);
     app.haccel = build_accel().unwrap_or_default();
+    app.main_drop_target = crate::ole_drop::register(hwnd);
 
     create_toolbar(app);
     create_tree(app);
@@ -2102,11 +2109,15 @@ fn on_destroy(hwnd: HWND) {
         app.tray_icon = HICON::default();
     }
     if !app.float_hwnd.0.is_null() {
+        crate::ole_drop::revoke(app.float_hwnd);
+        app.float_drop_target = None;
         unsafe {
             let _ = DestroyWindow(app.float_hwnd);
         }
         app.float_hwnd = HWND::default();
     }
+    crate::ole_drop::revoke(hwnd);
+    app.main_drop_target = None;
     if app.list_row_il.0 != 0 {
         unsafe {
             let _ = ImageList_Destroy(Some(app.list_row_il));
@@ -2585,6 +2596,23 @@ fn relabel_ui(app: &mut AppState) {
 // ---------------------------------------------------------------------------
 // Public helpers for dialogs & other modules
 // ---------------------------------------------------------------------------
+
+/// Queue OLE-dropped URLs/files for asynchronous processing via `WM_APP_EXTERNAL` (called from
+/// the drop target while the OLE drag loop is still on the stack).
+pub fn queue_external_items(items: Vec<String>) {
+    if items.is_empty() {
+        return;
+    }
+    let p = APP_PTR.load(Ordering::Relaxed);
+    if p.is_null() {
+        return;
+    }
+    let app = unsafe { &mut *p };
+    app.pending_external.extend(items);
+    unsafe {
+        let _ = PostMessageW(Some(app.hwnd), WM_APP_EXTERNAL, WPARAM(0), LPARAM(0));
+    }
+}
 
 /// Paths dropped onto the main window or floating window.
 pub fn handle_dropped_paths(paths: Vec<String>) {

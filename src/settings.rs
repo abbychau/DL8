@@ -334,8 +334,8 @@ impl Settings {
         s.details_height = k.get_dword("DetailsHeight").map(|v| v as i32).unwrap_or(s.details_height);
         s.sort_col = k.get_dword("SortCol").map(|v| v as i32 - 1).unwrap_or(-1);
         s.sort_asc = k.get_bool("SortAsc", true);
-        s.float_x = k.get_dword("FloatX").map(|v| v as i32).unwrap_or(-1);
-        s.float_y = k.get_dword("FloatY").map(|v| v as i32).unwrap_or(-1);
+        s.float_x = k.get_dword("FloatX").map(|v| v as i32 - 1).unwrap_or(-1);
+        s.float_y = k.get_dword("FloatY").map(|v| v as i32 - 1).unwrap_or(-1);
         if let Some(csv) = k.get_sz("ColWidths") {
             let v: Vec<i32> = csv.split(',').filter_map(|x| x.trim().parse().ok()).collect();
             if v.len() == crate::task::COLUMN_COUNT {
@@ -406,8 +406,10 @@ impl Settings {
         k.set_dword("DetailsHeight", self.details_height.max(0) as u32);
         k.set_dword("SortCol", (self.sort_col + 1).max(0) as u32);
         k.set_dword("SortAsc", self.sort_asc as u32);
-        k.set_dword("FloatX", self.float_x.max(0) as u32);
-        k.set_dword("FloatY", self.float_y.max(0) as u32);
+        // Store -1 (default/auto) as 0 so an untouched floating window does not come back
+        // pinned to the top-left corner after a restart.
+        k.set_dword("FloatX", (self.float_x + 1).max(0) as u32);
+        k.set_dword("FloatY", (self.float_y + 1).max(0) as u32);
         let csv: Vec<String> = self.col_widths.iter().map(|w| w.to_string()).collect();
         k.set_sz("ColWidths", &csv.join(","));
         true

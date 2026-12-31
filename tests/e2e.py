@@ -3,7 +3,7 @@
 
 Usage:  python tests/e2e.py [scenario ...]
 Scenarios: s1_download s2_pause_resume s3_restart s4_speed s5_error s6_clipboard s7_cli
-           s8_ui s9_options_i18n s10_tray s11_bt s12_chrome s13_about
+           s8_ui s9_options_i18n s10_tray s11_bt s12_chrome s13_about s14_drag_link
 """
 import ctypes, hashlib, json, os, re, shutil, struct, subprocess, sys, threading, time, winreg
 from ctypes import wintypes
@@ -888,6 +888,7 @@ def grab_menu_shot(name):
 
 def s8_ui(ctx):
     print("[s8_ui]")
+    ui.activate(ui.find_main())
     # make sure we have one completed task of each category
     for fname in ["report.pdf", "archive.zip", "setup.exe", "movie.mp4", "song.mp3"]:
         present = [c for _, c in rows() if c and c[0] == fname and c[6] == "已完成"]
@@ -1585,6 +1586,205 @@ def s13_about(ctx):
         time.sleep(0.5)
 
 
+# ---------------------------------------------------------------------------
+# Scenario 14: dragging a real link from Chrome onto the floating / main window (OLE IDropTarget)
+# ---------------------------------------------------------------------------
+def enum_windows_with_title(substr):
+    res = []
+    EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(hwnd, _lp):
+        if ui.user32.IsWindowVisible(hwnd):
+            buf = ctypes.create_unicode_buffer(512)
+            ui.user32.GetWindowTextW(hwnd, buf, 512)
+            if substr in buf.value:
+                res.append(hwnd)
+        return True
+
+    ui.user32.EnumWindows(EnumProc(cb), 0)
+    return res
+
+
+def focus_window(hwnd):
+    ui.user32.keybd_event(0x12, 0, 0, 0)  # Alt
+    ui.user32.SetForegroundWindow(hwnd)
+    ui.user32.keybd_event(0x12, 0, 2, 0)
+    time.sleep(0.45)
+    return ui.user32.GetForegroundWindow() == hwnd
+
+
+def mouse_drag(x1, y1, x2, y2, steps=45):
+    ui.user32.SetCursorPos(x1, y1)
+    time.sleep(0.3)
+    ui.user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
+    time.sleep(0.25)
+    for i in range(1, steps + 1):
+        x = int(x1 + (x2 - x1) * i / steps)
+        y = int(y1 + (y2 - y1) * i / steps)
+        ui.user32.SetCursorPos(x, y)
+        time.sleep(0.025)
+    time.sleep(0.5)
+    ui.user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
+
+
+def s14_drag_link(ctx):
+    print("[s14_drag_link]")
+    chrome = None
+    for p in (
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    ):
+        if os.path.isfile(p):
+            chrome = p
+            break
+    check(ctx.results, "s14 Chrome available for real OLE link-drag test", chrome is not None, chrome)
+    if not chrome:
+        return
+    profile = os.path.join(os.environ.get("TEMP", "."), "dl8_drag_profile_%d" % int(time.time() * 1000))
+    page = "file:///" + os.path.join(SERVE, "dragtest.html").replace("\\", "/")
+    ch = subprocess.Popen(
+        [
+            chrome,
+            "--user-data-dir=" + profile,
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-extensions",
+            "--window-position=60,60",
+            "--window-size=900,640",
+            "--app=" + page,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    chw = None
+    try:
+        end = time.time() + 15
+        while time.time() < end:
+            ws = enum_windows_with_title("DL8-DRAG-TEST")
+            if ws:
+                chw = ws[0]
+                break
+            time.sleep(0.25)
+        check(ctx.results, "s14 Chrome test page window opens", bool(chw))
+        if not chw:
+            return
+        time.sleep(2.2)  # let the page paint
+        fg_ok = False
+        for _ in range(5):
+            if focus_window(chw):
+                fg_ok = True
+                break
+            time.sleep(0.3)
+        check(ctx.results, "s14 Chrome test window is foreground before drag", fg_ok)
+        if not fg_ok:
+            return
+        cl, ct, cr, cb = ui.rect_of(chw)
+        sx = (cl + cr) // 2
+        sy = ct + int((cb - ct) * 0.45)
+        expected_url = "http://127.0.0.1:8799/file2m.bin"
+        # Wait until the blue test page has actually painted at the drag start point (Chrome's
+        # window can appear before the renderer has drawn the page on a cold start).
+        ready = False
+        end = time.time() + 10
+        while time.time() < end:
+            try:
+                from PIL import ImageGrab
+                im = ImageGrab.grab()
+                px = im.getpixel((sx, sy))
+                if px[2] > 130 and px[0] < 90 and 50 < px[1] < 165:
+                    ready = True
+                    break
+            except Exception:
+                pass
+            time.sleep(0.25)
+        check(ctx.results, "s14 Chrome test page painted before drag", ready)
+        if not ready:
+            return
+        focus_window(chw)
+        time.sleep(0.2)
+
+        # --- drop on floating window ---
+        fl = ui.user32.FindWindowW("Dl8Float", None)
+        check(ctx.results, "s14 floating window visible for drop", bool(fl) and bool(ui.user32.IsWindowVisible(fl)))
+        if not fl:
+            return
+        fl_l, fl_t, fl_r, fl_b = ui.rect_of(fl)
+        fx = (fl_l + fl_r) // 2
+        fy = (fl_t + fl_b) // 2
+        print("  float rect", (fl_l, fl_t, fl_r, fl_b), "drag to", (fx, fy), "from", (sx, sy))
+        pt = wintypes.POINT(fx, fy)
+        hw_at = ui.user32.WindowFromPoint(pt)
+        cls = ctypes.create_unicode_buffer(128)
+        ui.user32.GetClassNameW(hw_at, cls, 128)
+        root = ui.user32.GetAncestor(hw_at, 2)  # GA_ROOT
+        print("  WindowFromPoint", hw_at, cls.value, "root", root, "fl", fl, "fg", ui.user32.GetForegroundWindow())
+        mouse_drag(sx, sy, fx, fy)
+        dlg = ui.find_dialog("Dl8AddDlg", 4.0)
+        check(ctx.results, "s14 link dropped on floating window opens Add dialog", bool(dlg))
+        url_txt = ui.get_text(ui.user32.GetDlgItem(dlg, ADD_URL)) if dlg else ""
+        check(ctx.results, "s14 floating window drop prefilled the link URL", url_txt.strip() == expected_url, url_txt)
+        if dlg:
+            ui.activate(dlg)
+            ui.click_control(dlg, 2, x_off=40)
+            time.sleep(0.7)
+        check(ctx.results, "s14 Add dialog cancelled after floating drop", not ui.find_dialog("Dl8AddDlg", 0.3))
+
+        # --- drop on main window (pick a point not covered by Chrome or the floating window) ---
+        h = ui.find_main()
+        ml, mt, mr, mb = ui.rect_of(h)
+        cands = [
+            (ml + int((mr - ml) * 0.82), mt + int((mb - mt) * 0.55)),
+            (ml + int((mr - ml) * 0.72), mt + int((mb - mt) * 0.45)),
+            (ml + int((mr - ml) * 0.78), mt + int((mb - mt) * 0.68)),
+        ]
+
+        def inside(x, y, rc, pad=12):
+            return rc[0] - pad <= x <= rc[2] + pad and rc[1] - pad <= y <= rc[3] + pad
+
+        chrome_rc = (cl, ct, cr, cb)
+        float_rc = (fl_l, fl_t, fl_r, fl_b)
+        mx = my = None
+        for cx, cy in cands:
+            if not inside(cx, cy, chrome_rc) and not inside(cx, cy, float_rc):
+                mx, my = cx, cy
+                break
+        check(ctx.results, "s14 main window has a visible drop point", mx is not None, (mx, my))
+        if mx is None:
+            return
+        for _ in range(5):
+            if focus_window(chw):
+                break
+            time.sleep(0.3)
+        check(ctx.results, "s14 Chrome foreground again before main-window drop", ui.user32.GetForegroundWindow() == chw)
+        if ui.user32.GetForegroundWindow() == chw:
+            mouse_drag(sx, sy, mx, my)
+            dlg2 = ui.find_dialog("Dl8AddDlg", 4.0)
+            url2 = ui.get_text(ui.user32.GetDlgItem(dlg2, ADD_URL)) if dlg2 else ""
+            check(ctx.results, "s14 link dropped on main window opens Add dialog", bool(dlg2))
+            check(ctx.results, "s14 main window drop prefilled the link URL", url2.strip() == expected_url, url2)
+            if dlg2:
+                ui.activate(dlg2)
+                ui.click_control(dlg2, 2, x_off=40)
+                time.sleep(0.7)
+            check(ctx.results, "s14 Add dialog cancelled after main drop", not ui.find_dialog("Dl8AddDlg", 0.3))
+    finally:
+        if chw:
+            try:
+                pid = wintypes.DWORD()
+                ui.user32.GetWindowThreadProcessId(chw, ctypes.byref(pid))
+                ui.user32.PostMessageW(chw, WM_CLOSE, 0, 0)
+                time.sleep(0.4)
+                subprocess.run(["taskkill", "/PID", str(pid.value), "/T", "/F"], capture_output=True, timeout=10)
+            except Exception:
+                pass
+        try:
+            subprocess.run(["taskkill", "/PID", str(ch.pid), "/T", "/F"], capture_output=True, timeout=10)
+        except Exception:
+            pass
+        time.sleep(0.6)
+        shutil.rmtree(profile, ignore_errors=True)
+
+
 SCENARIOS = [
     ("s1_download", s1_download),
     ("s2_pause_resume", s2_pause_resume),
@@ -1599,6 +1799,7 @@ SCENARIOS = [
     ("s11_bt", s11_bt),
     ("s12_chrome", s12_chrome),
     ("s13_about", s13_about),
+    ("s14_drag_link", s14_drag_link),
 ]
 
 
@@ -1606,6 +1807,9 @@ def main():
     make_grab_script()
     import testenv
     testenv.prepare()
+    if ui.find_main():
+        print("ERROR: an existing DL8 window is open. Close it before running E2E so the test drives its own clean instance.")
+        sys.exit(2)
     want = set(sys.argv[1:])
     ctx = Ctx()
     results = []

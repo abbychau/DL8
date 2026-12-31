@@ -3,7 +3,7 @@
 DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 **aria2 1.37.0**（透過 JSON-RPC 控制，`aria2c.exe` 隨程式附帶），介面是 **100% 原生 Win32 GUI**（Rust 2021 + `windows` crate：選單、`ToolbarWindow32`、`SysTreeView32`、`SysListView32`、`msctls_statusbar32`、GDI 自繪進度條與分片圖、原生對話框、懸浮窗、系統匣圖示）。沒有 WebView、Electron、Tauri、egui／iced／slint 或任何 Web 技術。
 
 - 專案：<https://github.com/abbychau/DL8>
-- 官網（daisyUI，DL6 號事件梗）：<https://abbychau.github.io/DL8/>
+- 官網（daisyUI，DL6 號事件梗；DL8 命名來自 8-Zip）：<https://abbychau.github.io/DL8/>
 - Releases：<https://github.com/abbychau/DL8/releases>
 - 專案位置：`C:\Users\abbym\Desktop\8-dl`
 - 執行檔：`dist\dl8.exe`（與 `dist\aria2c.exe`、`dist\dl8-nmhost.exe` 放在同一資料夾即可執行）
@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 8 | 懸浮窗「拖放連結到此」用不了 | 原因：`DragAcceptFiles`／`WM_DROPFILES` 只收檔案（`CF_HDROP`），從 Chrome 拖連結是 OLE 文字／URL 資料物件。新增 `src/ole_drop.rs`（`IDropTarget`），主視窗與懸浮窗都註冊 `RegisterDragDrop`，支援 `text/uri-list`、`UniformResourceLocatorW`、`text/x-moz-url`、`CF_UNICODETEXT`、`CF_TEXT`、HTML `href`／`src` 與 `CF_HDROP`；Drop 以 `WM_APP_EXTERNAL` 非同步處理。另修復 `FloatX/FloatY = -1` 被存成 0，導致懸浮窗在重開後跳到左上角的問題 |
 
 ---
 
@@ -79,7 +80,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 5. 其他：刪除確認（可勾選「同時刪除已下載／未完成的檔案與 .aria2 控制檔」）、自訂速度限制、aria2 日誌檢視器（唯讀等寬字型＋開啟日誌資料夾）。
 
 ### 行為
-- **新增來源**：新增下載對話框；剪貼簿監控（`AddClipboardFormatListener` + `WM_CLIPBOARDUPDATE`，含 URL 時依選項開啟對話框預填或直接開始；相同文字去重、非 URL 忽略、自己「複製網址」不重複觸發）；拖放到主視窗或懸浮窗（URL 文字、`.url` 網際網路捷徑、`.torrent`、`.metalink`、`.txt` URL 清單）；命令列參數（`dl8.exe <url|magnet|.torrent|.metalink|.txt>`）；單一實例（named mutex；第二個實例以 `WM_COPYDATA` 非同步把參數交給第一個實例後立即結束）；Chrome 整合送來的 URL 走 `WM_COPYDATA` 的自動新增通道（不跳新增下載對話框，直接開始）。
+- **新增來源**：新增下載對話框；剪貼簿監控（`AddClipboardFormatListener` + `WM_CLIPBOARDUPDATE`，含 URL 時依選項開啟對話框預填或直接開始；相同文字去重、非 URL 忽略、自己「複製網址」不重複觸發）；拖放連結或檔案到主視窗／懸浮窗（`IDropTarget` 接收瀏覽器拖出的連結文字，也接收 `CF_HDROP` 的 `.url`、`.torrent`、`.metalink`、`.txt` 清單）；命令列參數（`dl8.exe <url|magnet|.torrent|.metalink|.txt>`）；單一實例（named mutex；第二個實例以 `WM_COPYDATA` 非同步把參數交給第一個實例後立即結束）；Chrome 整合送來的 URL 走 `WM_COPYDATA` 的自動新增通道（不跳新增下載對話框，直接開始）。
 - **佇列與控制**：開始／繼續（暫停中→`unpause`；錯誤→清除結果後重新加入）、暫停、刪除、從清單移除、重新下載（刪除既有檔案與 `.aria2` 後重新加入）、全部開始／全部暫停、多選批次操作；操作後立即更新 UI（樂觀回饋）並於下一個快照確認；完成任務不能暫停。
 - **速度限制**：全域（`aria2.changeGlobalOption` 的 `max-overall-download-limit`，工具選單／狀態列點擊／系統匣選單都可切換，立即生效）與每任務（`max-download-limit`，新增下載對話框或內容對話框設定）。
 - **完成行為**：更新狀態與清單、狀態列訊息、可選氣球通知、可選自動開啟資料夾（`explorer /select,"路徑"`）。
@@ -137,7 +138,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 關於 DL8（含清楚圖示、專案與官網網址） | ![關於](docs/about.png) |
 | BitTorrent 下載完成 | ![BT](docs/main-bt.png) |
 
-官網 `https://abbychau.github.io/DL8/` 會從 `docs/` 自動複製這些截圖。
+官網 `https://abbychau.github.io/DL8/` 會從 `docs/` 自動複製這些截圖。官網的命名說明已改為「叫 DL8 是因為 8-Zip」（附 8-Zip 連結），功能區改用無卡片式的兩欄清單。
 
 ---
 
@@ -170,13 +171,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,226,176 bytes | `D0EF226A3B0A160A270F886C0697358EA7BCF37EEA3F3E8A35BFCE5521BB4FF5` |
+| `dist\dl8.exe` | 2,250,752 bytes | `8D4A6F4A8C59FCBE8DFC8F8DA2AF3DB022DCAAA8B0F0CC2902AA2C88EE31D40B` |
 | `dist\dl8-nmhost.exe` | 923,648 bytes | `F8EE6629B251DA52725336300CD9976ADEAC479728F719A6DF478BF38A40394E` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,580,332 bytes | `0181823E1C6606CB922915A8281952ECD0C3B3F4DF72A9EE035E401AB6F8CD92` |
+| `release\DL8-0.1.0-win64.zip` | 4,593,657 bytes | `C657EC8879131E3F8F0DEFA1CE7A51E32532A91EAAC09D014C0F2D7F039B4D3D` |
 | `release\DL8-chrome-extension-1.0.0.zip` | 12,528 bytes | `D87F44A8008502C908D47FE1986D6A4F4A149EEDE1B9558FFC1729E30CC3007C` |
 
-- 本輪最終建置時間：`2026-12-31 23:16:33 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 00:07:56 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -201,7 +202,9 @@ src/
   task.rs         Task／TaskStatus／Category／Filter、格式化（大小、速度、剩餘時間）、URL 驗證、分類、
                   快照合併（followedBy、GID／URL／路徑比對、匯入未知下載、missing 偵測）、持久化、排序
   settings.rs     Settings（預設值、sanitize、登錄檔讀寫）、視窗位置、檔案關聯（UserChoice hash、備份／還原）、
-                  登錄輔助 Key（pub(crate) 供 chrome.rs 使用）
+                  登錄輔助 Key（pub(crate) 供 chrome.rs 使用）、FloatX/FloatY 的 -1 預設值往返
+  ole_drop.rs     OLE IDropTarget（REGISTER/REVOKE）：解析瀏覽器拖放的連結（text/uri-list、URLW、moz-url、
+                  CF_UNICODETEXT、HTML）與 CF_HDROP，Drop 時排入 WM_APP_EXTERNAL
   chrome.rs       Chrome 整合：內嵌擴充功能檔案、寫出 manifest／extension、註冊／移除
                   HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost、狀態查詢、開啟資料夾
   i18n.rs         Lang、t()/tf()、TABLE（368 筆 × 4 語）、字面掃描與動態 key 測試
@@ -289,22 +292,25 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 
 ## 測試與驗收
 
-### 單元測試（`cargo test`：36 passed, 0 failed）
+### 單元測試（`cargo test`：40 passed, 0 failed）
 - `i18n`：TABLE 四語完整性（無空字串、無重複 key、`{}` 佔位符數量一致）、四語查表與 `tf()` 格式化、**掃描所有原始檔**（含 `chrome.rs`、`bin/nmhost.rs` 等）中每個 `t("…")`／`tf("…")` 字面值都存在於 TABLE、動態 key（分類名、狀態名、aria2 錯誤碼 1–32、檔案關聯標籤、分類樹根標題）都有翻譯。
+- `ole_drop`：`text/uri-list` 忽略註解與非 URL 行、`magnet:` 與 BOM／尖括號清理、UTF-16 解碼遇 NUL 停止、HTML `href`／`src` 與 `&amp;` 還原。
 - `task`：大小／速度／剩餘時間／限速格式化、分類覆蓋 7 類與大小寫／邊界、URL 驗證、數值範圍與校驗值驗證、`apply_status` 欄位與名稱（`[METADATA]` 不覆蓋顯示名稱）、BT `seeder` 視為完成、`followedBy` 中繼資料 GID 追蹤、URL／路徑比對與匯入未知下載、missing 偵測、篩選計數與排序、TaskStore 序列化往返。
 - `aria2`：JSON-RPC 請求框架（token 第一參數）、回應／錯誤解析、狀態欄位解析、bitfield MSB-first 解碼與超出位數、三分片狀態、錯誤碼對應＋網路錯誤碼 1 轉本地化、`TaskOptions` → aria2 options 名稱與 `changeOption` 對照、檔名／magnet 名稱解析。
 - `settings`：預設值與 sanitize 邊界、Proxy URL、檔案關聯項目、**UserChoice 雜湊已知向量**（8-Zip 驗證過的兩組向量）。
 - `worker`：`--extra-args` 引號切割、`build_args` 完整必要參數與 session `--input-file` 開關、Proxy／關閉做種／額外參數、`launch_key` 比較、自由埠與隨機 token。
 - `main`：`BUILD_DATETIME` 格式。
 
-### 端對端實測（release 檔案 `dist\dl8.exe`；`python tests\e2e.py` → **161 passed, 0 failed**；完整輸出見 `tests\e2e_results.txt`）
+### 端對端實測（release 檔案 `dist\dl8.exe`）
+本輪聚焦拖放修正與 Chrome 整合：`python tests\e2e.py s12_chrome s13_about s14_drag_link` → **39 passed, 0 failed**，測試結果摘要見 `tests\e2e_results.txt`。測試驅動另含 s1–s11 共 135 項下載／續傳／限速／錯誤／剪貼簿／命令列／UI／四語／BT 回歸檢查（前一版完整通過 161 項）；依使用者要求，本輪不再重跑與拖放無關的大量回歸。
 測試以 Python（ctypes + 真實滑鼠點擊／鍵盤事件）操作真正的 exe，使用 `tools\testserver.py` 啟兩個本機伺服器（8799 不限速、8798 每連線 600 KB/s；支援 Range、404、Range 記錄）。
 
 重跑並保留乾淨 UTF-8 輸出（Windows PowerShell 的 `>` 會把原生輸出轉成 UTF-16 並破壞中文，建議用 Python 重新導向）：
 
 ```powershell
-python -c "import subprocess,sys; f=open('tests/e2e_results.txt','wb'); sys.exit(subprocess.run([sys.executable,'tests/e2e.py'],stdout=f,stderr=subprocess.STDOUT).returncode)"
-python tests\screens.py
+# 只跑與本輪修正相關的情境（避免重跑無關的大量回歸）
+python -c "import subprocess,sys; f=open('tests/e2e_results.txt','wb'); sys.exit(subprocess.run([sys.executable,'tests/e2e.py','s12_chrome','s13_about','s14_drag_link'],stdout=f,stderr=subprocess.STDOUT).returncode)"
+# 需要完整回歸時再執行： python tests\e2e.py
 ```
 
 1. **下載 20 MB**：`s1_download` — 清單即時更新（大小 20.0 MB、已完成 bytes、進度 27.5%→…→100%、速度 2.3–2.4 MB/s、剩餘時間、4 連線、狀態、完成時間、分類「其他」）、下載完成後 SHA-256 與來源一致、`.aria2` 控制檔已移除、狀態列「已完成 1」「總速度 0 B/s」、aria2c 子程序存在。✔
@@ -318,6 +324,7 @@ python tests\screens.py
 9. **BitTorrent**：`s11_bt` — 測試內建極簡 HTTP tracker（回傳本機 aria2c seeder 127.0.0.1:51413），`aria2c.exe` 以 `--seed-time` 做種 `bt_sample.bin`（320 KB，20 塊）；DL8 以新增下載對話框輸入本機 `.torrent` 路徑（base64 → `aria2.addTorrent`）下載完成、SHA-256 一致、`source="Torrent"` 與 `source_b64` 保留；再以 `magnet:?xt=urn:btih:…&dn=MagnetName&tr=…` 下載，metadata GID 經 `followedBy` 轉為真實 GID（`meta_gid` 與 `gid` 不同）、顯示名稱由 dn 更新為 `bt_sample.bin`、下載完成且 SHA-256 一致。✔
 10. **Chrome 整合**：`s12_chrome` — 整合分頁預設未啟用、勾選後狀態提示待套用、按套用後對話框保持開啟且登錄檔 `ChromeIntegration=1`、`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost` 指向 `%LOCALAPPDATA%\DL8\chrome\com.dl8.nmhost.json`、manifest 的 `path` 指向 `dist\dl8-nmhost.exe`、`allowed_origins` 為固定擴充功能 ID、擴充功能 5 個檔案與 icons 已寫出、MV3 manifest 含 downloads 與 nativeMessaging 權限、狀態標籤顯示已註冊與 ID、取消勾選後按取消不影響已套用狀態、`dl8-nmhost.exe` 以 Chrome framed JSON 協議 ping 回傳 DL8 0.1.0、送出 `add` 後 DL8 不開新增對話框直接下載 2 MB 且 SHA-256 一致；重新開啟選項取消勾選並套用後登錄檔、manifest 與擴充功能資料夾全部移除、狀態回到未啟用。✔
 11. **關於 DL8**：`s13_about` — 主視窗標題以 DL8 開頭、關於對話框標題「關於 DL8」、child text 含 `https://github.com/abbychau/DL8` 與 `https://abbychau.github.io/DL8/`、不含 FlashGet 字樣、含 DL8 與版本。✔
+12. **Chrome 連結拖放（「拖放連結到此」修正）**：`s14_drag_link` — 以真實 Chrome（獨立暫存設定檔）開啟全頁連結測試頁，用實際滑鼠拖曳到懸浮窗與主視窗：兩者都開啟「新增下載」對話框並預填 `http://127.0.0.1:8799/file2m.bin`，取消後不殘留任務；另確認懸浮窗在選項儲存／重開後回到預設右下角（不再跳到左上角）。✔
 
 ### UI 與官網檢查
 - 150% DPI、3840×2160 實際啟動 `dist\dl8.exe` 並以螢幕擷取（`tests\e2e.py`、`tests\screens.py`）檢查：主視窗各狀態、新增下載三分頁、選項六分頁與四語言、內容、刪除確認、右鍵選單、懸浮窗、系統匣選單、關於；Options 控制項灰方塊已修正（見 `docs\options.png`、`docs\options-integration.png`）。
@@ -329,7 +336,7 @@ python tests\screens.py
 
 - **Chrome 擴充功能未在真實 Chrome 中自動載入測試**：E2E 已驗證選項套用、登錄檔、原生訊息主機 manifest、擴充功能檔案寫出、`dl8-nmhost.exe` 的 framed JSON ping／add 協議與自動下載；但「在 Chrome 開啟開發者模式、手動載入未封裝項目、實際從 Chrome 按下載被攔截」屬 Chrome UI 操作，未列入自動化（擴充功能原始碼在 `chrome-extension/`，可手動載入驗證）。擴充功能沒有上架 Chrome Web Store。
 - **氣球通知**：程式在完成時呼叫 `Shell_NotifyIconW(NIF_INFO)`（受選項控制），但 Windows 的通知可能被「專注輔助／勿擾」或系統設定抑制；E2E 未以影像驗證實際彈出。
-- **OLE 檔案拖放**：主視窗與懸浮窗都有 `DragAcceptFiles`／`WM_DROPFILES` 處理並呼叫與命令列相同的 `handle_external_items`；E2E 以命令列、`.txt`、單一實例與 Chrome 原生主機驗證同一條解析路徑，但未以真實 Explorer 滑鼠拖放自動化。
+- **從檔案總管拖放檔案**：主視窗與懸浮窗都註冊 `IDropTarget`（處理 `CF_HDROP`），並保留 `WM_DROPFILES` 作為 fallback；E2E 已用真實 Chrome 連結拖放驗證 OLE 路徑（s14），但未逐項自動化從檔案總管拖 `.torrent`／`.url`／`.txt` 實體檔案的滑鼠拖放。
 - **檔案關聯套用／還原**：選項→整合的關聯清單、狀態查詢（本機 `.torrent` 目前預設為其他程式）與 `UserChoice` 雜湊演算法已以單元測試向量驗證；但為避免更動測試機既有關聯，E2E 沒有實際按下「套用關聯」寫入後再還原。
 - **系統 Proxy／PAC**：不支援自動偵測，只支援手動 HTTP／SOCKS5 Proxy；Proxy 實際轉發未建立代理伺服器實測。
 - **aria2 全域限速的突發性**：aria2 的全域速率限制以約 1 秒為單位補充額度，且在下載剛建立時可能先出現短暫 burst（實測 128 KB/s 限制下 2 MB 平均 82–108 KB/s、256 KB/s 單任務 7.5 s）；跨連線的總量仍受限制。長時間閒置後的第一個下載在部分環境（DNS 解析慢時）可能延遲數秒才開始接收資料。
@@ -340,3 +347,4 @@ python tests\screens.py
 - **RPC 埠固定 6800／自訂 aria2c 路徑**：選項可設定且驗證會重啟 aria2 套用參數與本地化錯誤（找不到 aria2c 時顯示錯誤對話框與紅點狀態列），但固定埠與自訂路徑僅以單元測試與啟動流程檢查，未逐項列入 E2E。
 - **重新啟動 aria2 的 session 還原**：「aria2c 被外力殺掉後自動重啟一次並沿用 session」的程式路徑已實作（`Restarting`／`Relaunch`），未列入自動化 E2E。
 - **官網**：daisyUI 官網的深色模式沿用 8-Zip 的 stock daisyUI dark theme 與相同切換邏輯；自動截圖以淺色模式為主，未逐一檢查深色模式每個區塊。
+- **測試取捨**：E2E 的滑鼠操作假設測試桌面在前景（s14 會把 Chrome 測試視窗切到前景）；若執行期間有別的程式搶走焦點，可能造成偶發失敗。s14 僅在找不到 Chrome 時記為失敗，不支援其他瀏覽器自動化。

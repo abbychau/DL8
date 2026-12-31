@@ -8,6 +8,7 @@ mod chrome;
 mod commands;
 mod dialogs;
 mod i18n;
+mod ole_drop;
 mod options_dlg;
 mod settings;
 mod shell;
