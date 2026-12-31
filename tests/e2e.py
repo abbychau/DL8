@@ -1268,6 +1268,22 @@ def s10_tray(ctx):
         ui.user32.PostMessageW(fl, 0x0202, 0, 0)  # WM_LBUTTONUP
         time.sleep(0.6)
         check(ctx.results, "s10 clicking floating window restores main window", ui.user32.IsWindowVisible(h))
+    # Alt+F4 behaves like the close button: with close-to-tray enabled it hides to the tray
+    ui.activate(h)
+    ui.user32.keybd_event(0x12, 0, 0, 0)  # Alt down
+    ui.user32.keybd_event(0x73, 0, 0, 0)  # F4 down
+    ui.user32.keybd_event(0x73, 0, 2, 0)  # F4 up
+    ui.user32.keybd_event(0x12, 0, 2, 0)  # Alt up
+    time.sleep(0.9)
+    check(
+        ctx.results,
+        "s10 Alt+F4 hides to tray when close-to-tray enabled (process alive, no confirm box)",
+        not ui.user32.IsWindowVisible(h) and ctx.app.poll() is None and len(aria2_children(ctx.app_pid)) == 1 and not ui.find_msgbox(0.2),
+        (ui.user32.IsWindowVisible(h), ctx.app.poll(), len(aria2_children(ctx.app_pid))),
+    )
+    ui.user32.PostMessageW(h, WM_APP_TRAY, 0, WM_LBUTTONDBLCLK)
+    time.sleep(0.6)
+    check(ctx.results, "s10 tray double-click restores after Alt+F4 hide", ui.user32.IsWindowVisible(h))
     # tray right-click menu
     ui.user32.PostMessageW(h, WM_APP_TRAY, 0, 0x0205)  # WM_RBUTTONUP
     time.sleep(0.6)

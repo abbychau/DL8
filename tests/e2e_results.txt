@@ -1,4 +1,4 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 00:07:56 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-01 build 00:39:46 UTC+09:00)
 ================================================================================
 
 cargo test: 40 passed, 0 failed
@@ -6,12 +6,19 @@ cargo test: 40 passed, 0 failed
   - task / aria2 / settings / worker / build info
   - ole_drop parsing helpers (uri-list, magnet/BOM, UTF-16 NUL, HTML href/src)
 
-Targeted E2E on the final dist\dl8.exe (s12_chrome s13_about s14_drag_link): 39 passed, 0 failed
-  - s12_chrome: Chrome integration option, registry, native host manifest, extension files, ping/add, disable cleanup
-  - s13_about: About dialog title, GitHub/site URLs, no FlashGet wording, DL8 name/version
-  - s14_drag_link: real Chrome window + real mouse drag of a link onto
-      * floating window -> Add dialog opens with prefilled URL
-      * main window     -> Add dialog opens with prefilled URL
-  - The full s1-s11 regression suite (135 checks) passed on the previous 0.1.0 build; it was not
-    rerun for this drag-and-drop fix (download engine untouched).
-  - A later redundant rerun was interrupted by the user; this file is a summary, not the raw log.
+E2E suites were split so each change only runs what it touches (see tests/e2e.py --help output;
+no args prints the suite list instead of running everything).
+
+Latest change — Alt+F4 honours "close to tray" (app.rs accelerator removed, i18n menu label):
+  python tests\e2e.py --suite shell   -> 22 passed, 0 failed  (s10_tray + s13_about)
+  - includes: Alt+F4 hides the window to tray when close-to-tray is enabled, process + aria2c
+    stay alive, no confirm box, tray double-click restores it; File -> Exit still really exits.
+
+Previous targeted change — browser link drag-and-drop / Chrome integration:
+  python tests\e2e.py --suite integrations  (s12_chrome + s13_about + s14_drag_link)
+  -> 39 passed, 0 failed on the drag-fix build; only the Alt+F4 accelerator/menu text changed since.
+  - s14 drags a link from a real Chrome window with real mouse input onto the floating window and
+    the main window; both open the Add dialog prefilled with the link URL.
+
+The full s1–s11 regression suite (135 checks) passed on an earlier 0.1.0 build; it was not rerun
+for these small changes.

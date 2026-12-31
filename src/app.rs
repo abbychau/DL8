@@ -51,7 +51,7 @@ use windows::Win32::UI::Controls::{
 };
 use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetFocus, ReleaseCapture, SetCapture, SetFocus, VK_DELETE, VK_F4, VK_F5, VK_RETURN,
+    GetFocus, ReleaseCapture, SetCapture, SetFocus, VK_DELETE, VK_F5, VK_RETURN,
 };
 use windows::Win32::UI::Shell::{DragFinish, DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -619,7 +619,7 @@ fn build_menu() -> HMENU {
         menu_add(file, CMD_ADD_CLIPBOARD, t("從剪貼簿新增\tCtrl+V"));
         menu_add(file, CMD_IMPORT_URLS, t("匯入 URL 清單文字檔…"));
         menu_sep(file);
-        menu_add(file, CMD_EXIT, t("結束(&X)\tAlt+F4"));
+        menu_add(file, CMD_EXIT, t("結束(&X)"));
         menu_sub(root, t("檔案(&F)"), file);
 
         let edit = CreatePopupMenu().unwrap_or_default();
@@ -671,7 +671,7 @@ fn build_menu() -> HMENU {
 
 fn build_accel() -> Option<HACCEL> {
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateAcceleratorTableW, ACCEL, ACCEL_VIRT_FLAGS, FALT, FCONTROL, FVIRTKEY,
+        CreateAcceleratorTableW, ACCEL, ACCEL_VIRT_FLAGS, FCONTROL, FVIRTKEY,
     };
     let a = |mods: &[ACCEL_VIRT_FLAGS], key: u16, cmd: u32| ACCEL {
         fVirt: ACCEL_VIRT_FLAGS(mods.iter().fold(0u8, |acc, m| acc | m.0)),
@@ -679,7 +679,6 @@ fn build_accel() -> Option<HACCEL> {
         cmd: cmd as u16,
     };
     let ctrl = [FVIRTKEY, FCONTROL];
-    let alt = [FVIRTKEY, FALT];
     let plain = [FVIRTKEY];
     let accels = [
         a(&ctrl, b'N' as u16, CMD_ADD),
@@ -689,7 +688,8 @@ fn build_accel() -> Option<HACCEL> {
         a(&plain, VK_F5.0, CMD_REFRESH),
         a(&plain, VK_DELETE.0, CMD_DELETE),
         a(&plain, VK_RETURN.0, CMD_PROPERTIES),
-        a(&alt, VK_F4.0, CMD_EXIT),
+        // Alt+F4 is intentionally left to the system so it arrives as WM_SYSCOMMAND(SC_CLOSE)
+        // -> WM_CLOSE and therefore honours "close to tray" (File -> Exit still exits for real).
     ];
     unsafe { CreateAcceleratorTableW(&accels).ok() }
 }
@@ -2477,7 +2477,8 @@ unsafe extern "system" fn main_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_CLOSE => {
-            // Close-to-tray applies to the window's close button only, not to File → Exit.
+            // Close-to-tray applies to the close button and Alt+F4 (WM_CLOSE), not to File → Exit
+            // (CMD_EXIT sets exiting=true before posting WM_CLOSE).
             if app.settings.close_to_tray && app.tray_added && !app.exiting {
                 unsafe {
                     let _ = ShowWindow(hwnd, SW_HIDE);

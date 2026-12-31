@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 9 | 關閉到系統匣也要對應 Alt+F4 | 移除 `Alt+F4 → CMD_EXIT` 加速鍵，Alt+F4 改由系統產生 `SC_CLOSE → WM_CLOSE`，與關閉按鈕同樣在勾選「關閉主視窗時最小化到系統匣」時隱藏到系統匣；「檔案 → 結束」（及系統匣選單「結束」）仍走 `CMD_EXIT` 真正結束。選單文字移除 Alt+F4 標示。 |
 | 8 | 懸浮窗「拖放連結到此」用不了 | 原因：`DragAcceptFiles`／`WM_DROPFILES` 只收檔案（`CF_HDROP`），從 Chrome 拖連結是 OLE 文字／URL 資料物件。新增 `src/ole_drop.rs`（`IDropTarget`），主視窗與懸浮窗都註冊 `RegisterDragDrop`，支援 `text/uri-list`、`UniformResourceLocatorW`、`text/x-moz-url`、`CF_UNICODETEXT`、`CF_TEXT`、HTML `href`／`src` 與 `CF_HDROP`；Drop 以 `WM_APP_EXTERNAL` 非同步處理。另修復 `FloatX/FloatY = -1` 被存成 0，導致懸浮窗在重開後跳到左上角的問題 |
 
 ---
@@ -46,7 +47,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 
 ### 介面（經典三窗格版面，預設 1100×700 邏輯 px，依 DPI 縮放，150% DPI 實測）
 - **選單**：
-  - 檔案：新增下載… (Ctrl+N)、從剪貼簿新增 (Ctrl+V)、匯入 URL 清單文字檔…、結束 (Alt+F4)
+  - 檔案：新增下載… (Ctrl+N)、從剪貼簿新增 (Ctrl+V)、匯入 URL 清單文字檔…、結束（真正結束；Alt+F4 則與關閉按鈕相同，遵守關閉到系統匣）
   - 編輯：全選 (Ctrl+A)、複製網址 (Ctrl+C)、貼上並新增
   - 檢視：分類樹、詳細資訊面板、懸浮窗、系統匣圖示（可勾選開關）、重新整理 (F5)
   - 下載：開始／繼續、暫停、全部開始、全部暫停、刪除… (Del)、從清單移除、重新下載、開啟檔案、開啟資料夾、內容 (Enter)
@@ -171,13 +172,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,250,752 bytes | `8D4A6F4A8C59FCBE8DFC8F8DA2AF3DB022DCAAA8B0F0CC2902AA2C88EE31D40B` |
+| `dist\dl8.exe` | 2,250,752 bytes | `46DA1212B82499B07490A06119AAA71A4178DE811A1934AD27E2FF4CC41D8EDD` |
 | `dist\dl8-nmhost.exe` | 923,648 bytes | `F8EE6629B251DA52725336300CD9976ADEAC479728F719A6DF478BF38A40394E` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,593,657 bytes | `C657EC8879131E3F8F0DEFA1CE7A51E32532A91EAAC09D014C0F2D7F039B4D3D` |
+| `release\DL8-0.1.0-win64.zip` | 4,593,609 bytes | `1BBD7419DD9638990D6D0D6E2383AE15BB5C49E6917E89748AD95E07B8780B92` |
 | `release\DL8-chrome-extension-1.0.0.zip` | 12,528 bytes | `D87F44A8008502C908D47FE1986D6A4F4A149EEDE1B9558FFC1729E30CC3007C` |
 
-- 本輪最終建置時間：`2027-01-01 00:07:56 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 00:39:46 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -284,7 +285,8 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 | F5 | 重新整理 |
 | Delete | 刪除選取任務（開啟確認對話框） |
 | Enter | 內容／屬性 |
-| Alt+F4 | 結束（有待完成任務時先確認） |
+| Alt+F4 | 與視窗關閉按鈕相同：勾選「關閉主視窗時最小化到系統匣」時隱藏到系統匣；否則結束（有待完成任務時先確認） |
+| 檔案 → 結束 | 真正結束程式與 aria2c.exe（不受關閉到系統匣影響） |
 
 （在文字輸入控制項中，快捷鍵會停用，Delete／Ctrl+A／Ctrl+V 維持正常編輯行為。）
 
@@ -302,7 +304,7 @@ Chrome 整合另寫入（不屬於 Settings key）：`HKCU\Software\Google\Chrom
 - `main`：`BUILD_DATETIME` 格式。
 
 ### 端對端實測（release 檔案 `dist\dl8.exe`）
-本輪聚焦拖放修正與 Chrome 整合：`python tests\e2e.py s12_chrome s13_about s14_drag_link` → **39 passed, 0 failed**，測試結果摘要見 `tests\e2e_results.txt`。測試驅動另含 s1–s11 共 135 項下載／續傳／限速／錯誤／剪貼簿／命令列／UI／四語／BT 回歸檢查（前一版完整通過 161 項）；依使用者要求，本輪不再重跑與拖放無關的大量回歸。
+本次 Alt+F4 修正後只跑相關的 `python tests\e2e.py --suite shell`（s10_tray＋s13_about）→ **22 passed, 0 failed**；先前的 Chrome 整合與拖放（s12–s14）也以 `--suite integrations` 通過 39 項。測試結果摘要見 `tests\e2e_results.txt`。測試驅動另含 s1–s11 共 135 項下載／續傳／限速／錯誤／剪貼簿／命令列／UI／四語／BT 回歸檢查（前一版完整通過 161 項）；依使用者要求，本輪不再重跑與拖放無關的大量回歸。
 測試以 Python（ctypes + 真實滑鼠點擊／鍵盤事件）操作真正的 exe，使用 `tools\testserver.py` 啟兩個本機伺服器（8799 不限速、8798 每連線 600 KB/s；支援 Range、404、Range 記錄）。
 
 重跑並保留乾淨 UTF-8 輸出（Windows PowerShell 的 `>` 會把原生輸出轉成 UTF-16 並破壞中文，建議用 Python 重新導向）：
@@ -327,7 +329,7 @@ python tests\e2e.py --all               # 全部（僅 release 前執行）
 3. **分割／多連線與限速**：`s1` 實測 `connections=4`；`s4_speed` — 全域 128 KB/s 下載 2 MB 平均 82–108 KB/s（遠低於不限速的 <0.1 s 完成）；256 KB/s 開始、下載中改「不限」後 2.4 s 內完成（即時生效）；每任務 256 KB/s 傳輸 7.5 s（≈273 KB/s 上限內）且 `max_download_limit=262144` 寫入任務選項。✔
 4. **錯誤與重試**：`s5_error` — 404 → 「錯誤: 找不到資源（HTTP 404 或檔案不存在）」；連線被拒 → 「錯誤: 網路問題（無法連線或連線中斷）」；伺服器檔案補上後按「開始／繼續」重試成功、SHA-256 一致。✔
 5. **剪貼簿／命令列／單一實例**：`s6_clipboard`（複製 URL 開啟新增下載並預填、相同文字不重複觸發、非 URL 忽略、開啟「直接開始」後複製即自動下載且不開對話框、自己「複製網址」不再觸發監控）；`s7_cli`（第二實例即刻結束並以 `WM_COPYDATA` 讓第一實例開啟預填對話框、下載完成且 SHA-256 一致；以命令列 URL＋`.txt` 清單啟動時自動展開並全部下載成功）。✔
-6. **系統匣／懸浮窗／結束**：`s10_tray`（懸浮窗存在、選項啟用最小化與關閉到系統匣、最小化後視窗隱藏且程序與 aria2c 存活、模擬系統匣雙擊還原、關閉鍵隱藏、點擊懸浮窗還原主視窗、系統匣右鍵選單開啟與關閉、有待完成任務時按結束出現確認框且選「否」不離開、按「是」後程式與 aria2c 子程序完全結束無孤兒）。✔
+6. **系統匣／懸浮窗／結束**：`s10_tray`（懸浮窗存在、選項啟用最小化與關閉到系統匣、最小化後視窗隱藏且程序與 aria2c 存活、系統匣雙擊還原、關閉鍵隱藏、點擊懸浮窗還原主視窗、**Alt+F4 隱藏到系統匣且程序與 aria2c 存活、無確認框、系統匣雙擊可還原**、系統匣右鍵選單開啟與關閉、有待完成任務時按「檔案 → 結束」出現確認框且選「否」不離開、按「是」後程式與 aria2c 子程序完全結束無孤兒）。✔
 7. **分類／篩選／排序／多選／右鍵／刪除**：`s8_ui` — 分類樹 7 類與 5 種狀態計數和 tasks.json／篩選後列數一致、每列「分類」欄與樹節點相符；點欄位標題升冪／降冪排序、輪詢期間選取不跳動；Ctrl+多選 2 列；右鍵選單開啟；新增時取消「開始下載」→ 已暫停；雙擊未完成列開啟「內容」、修改速度限制 128 KB/s 後寫入任務選項；「開啟資料夾」無錯誤；「從清單移除」只移除紀錄（檔案保留）；刪除確認框（取消不刪）；不勾選檔案→只移除紀錄；勾選→檔案一併刪除；已暫停任務（含 `.aria2`）勾選刪除後檔案與控制檔皆消失。✔
 8. **四語切換與選項行為**：`s9_options_i18n` — 選項對話框「套用」切換 English／简体中文／日本語／繁體中文，對話框以新語言重開（標題 Options／选项／オプション／選項），主視窗分類樹根、清單欄位、狀態列與工具列／選單即時更新；輸入「同時下載數 0」按套用顯示本地化驗證訊息且對話框不關閉、設定不變；合法值 7 按確定關閉並寫入登錄檔，重開程式後仍為 7；「套用」不關閉、「取消」放棄未套用變更；重設所有設定恢復預設。✔
 9. **BitTorrent**：`s11_bt` — 測試內建極簡 HTTP tracker（回傳本機 aria2c seeder 127.0.0.1:51413），`aria2c.exe` 以 `--seed-time` 做種 `bt_sample.bin`（320 KB，20 塊）；DL8 以新增下載對話框輸入本機 `.torrent` 路徑（base64 → `aria2.addTorrent`）下載完成、SHA-256 一致、`source="Torrent"` 與 `source_b64` 保留；再以 `magnet:?xt=urn:btih:…&dn=MagnetName&tr=…` 下載，metadata GID 經 `followedBy` 轉為真實 GID（`meta_gid` 與 `gid` 不同）、顯示名稱由 dn 更新為 `bt_sample.bin`、下載完成且 SHA-256 一致。✔
