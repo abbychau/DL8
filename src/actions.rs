@@ -946,6 +946,7 @@ pub fn show_limit_popup(app_ptr: *mut AppState) {
 // ---------------------------------------------------------------------------
 
 pub fn on_tray_event(app_ptr: *mut AppState, lparam: LPARAM) {
+    // For NOTIFYICON_VERSION_4 the low word is the notification code (high word is the icon id).
     let msg = (lparam.0 & 0xFFFF) as u32;
     match msg {
         WM_LBUTTONDBLCLK | WM_LBUTTONUP => unsafe {
@@ -953,9 +954,20 @@ pub fn on_tray_event(app_ptr: *mut AppState, lparam: LPARAM) {
             let _ = PostMessageW(Some(app.hwnd), WM_APP_SHOW_MAIN, WPARAM(0), LPARAM(0));
         },
         WM_RBUTTONUP | WM_CONTEXTMENU => show_tray_menu(app_ptr),
+        // Clicking the "download complete" balloon/toast (or selecting the icon with the
+        // keyboard) brings DL8 back to the foreground.
+        NIN_BALLOONUSERCLICK | NIN_SELECT | NIN_KEYSELECT => unsafe {
+            let app = &mut *app_ptr;
+            let _ = PostMessageW(Some(app.hwnd), WM_APP_SHOW_MAIN, WPARAM(0), LPARAM(0));
+        },
         _ => {}
     }
 }
+
+/// Notification codes from shellapi.h (WM_USER + N).
+const NIN_SELECT: u32 = 0x0400;
+const NIN_KEYSELECT: u32 = 0x0401;
+const NIN_BALLOONUSERCLICK: u32 = 0x0405;
 
 fn show_tray_menu(app_ptr: *mut AppState) {
     unsafe {

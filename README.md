@@ -26,6 +26,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 13 | 完成通知按下去沒反應 | 托盤回呼原本只處理滑鼠事件，忽略 `NIN_BALLOONUSERCLICK`（0x0405）。`on_tray_event` 現在處理 `NIN_BALLOONUSERCLICK`、`NIN_SELECT`、`NIN_KEYSELECT`，按下通知會把主視窗帶回前景（`WM_APP_SHOW_MAIN`）；E2E `s10_tray` 新增通知點擊還原視窗檢查。 |
 | 12 | 工作列／系統匣看不到 DL8，但擴充功能 popup 說已連線 | 原因：DL8 主程式當時沒有在執行，而舊 `ping` 只檢查原生主機（`dl8-nmhost.exe`）是否存在。`ping` 現在回傳 `running`（`Dl8MainWindow` 是否存在）；popup 會區分「主機正常但 DL8 未啟動」並顯示「啟動 DL8 主程式」按鈕（原生主機新增 `action:"launch"`，啟動時把 stdio 接到 NUL 避免持有 Chrome 管道）。 |
 | 11 | 防爆閘要加 option | 選項→整合新增「啟用防爆閘（異常大量下載時暫停 Chrome 攔截與自動新增）」核取方塊，存入 `HKCU\Software\DL8\Settings\ChromeBurstGuard`（預設 1）。取消勾選後：Chrome 擴充功能不再因 10 秒 6 次而自動停用（透過原生主機 `action:"config"` 讀取設定），DL8 端也不再套用 10 秒 20 項上限；Chrome 歷史重播過濾永遠保持啟用。 |
 | 10 | Chrome 啟動重播下載歷史導致 DL8 被灌爆 | 過濾 Chrome `onCreated` 的歷史重播（只收 `state === "in_progress"`、`startTime` 新於 worker 啟動、1 分鐘內）；擴充功能 10 秒 6 次即自動停用攔截，DL8 端再加 10 秒 20 項防爆閘。詳見「Chrome 整合」 |
@@ -66,7 +67,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **詳細資訊面板**：檔名、網址、儲存路徑、大小、已完成、進度、速度、平均速度、連線數、分片數、狀態、GID、錯誤訊息＋分片圖方格（由 `bitfield` 畫出已下載綠／下載中橘／未下載藍灰；40×8 格聚合，無 bitfield 時以下載百分比近似）。
 - **狀態列**：就緒訊息／最近操作、下載中 N、已完成 N、總速度、限速（點擊可叫出速度限制快選單）、aria2 連線狀態（綠點＋版本 `aria2 1.37.0`／紅點＋本地化錯誤；點擊開啟 aria2 日誌）。狀態列文字以常駐緩衝區保存（`SB_SETTEXTW` 不複製字串）。
 - **懸浮窗**：`WS_POPUP | WS_EX_TOPMOST | WS_EX_TOOLWINDOW`，藍色小面板顯示「DL8」、總速度、下載中／已完成數量、拖放提示；可拖曳並記住位置；單擊／雙擊叫出主視窗；右鍵選單（顯示主視窗、新增下載…、全部開始、全部暫停、隱藏懸浮窗）；`DragAcceptFiles` 接受拖放。
-- **系統匣圖示**（`Shell_NotifyIconW`）：雙擊還原主視窗；右鍵選單（顯示主視窗、新增下載…、全部開始、全部暫停、速度限制 ▸、結束）；tooltip 顯示總速度與數量；完成時可跳氣球通知。
+- **系統匣圖示**（`Shell_NotifyIconW`）：雙擊還原主視窗；右鍵選單（顯示主視窗、新增下載…、全部開始、全部暫停、速度限制 ▸、結束）；tooltip 顯示總速度與數量；完成時可跳氣球通知，**點擊通知會把主視窗帶回前景**。
 - **標題列**：下載中時顯示「DL8 — 下載中 N · 速度」。
 
 ### 對話框
@@ -176,13 +177,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,258,944 bytes | `52597889F9E05C8F8F771E02A2B0E103B3DA560AA0B3128ED87B1F39EB2652D9` |
-| `dist\dl8-nmhost.exe` | 926,208 bytes | `0BED405DDD452B46B0A5FB6DD16777EAA00CA36E000052CA5E0BD80822492FD4` |
+| `dist\dl8.exe` | 2,258,944 bytes | `453E46C234DB4077342C69FE062EC942A9617B929570F2E99E791CE4B2747B82` |
+| `dist\dl8-nmhost.exe` | 926,208 bytes | `5A057F9824D681828D2F57CA16B48EF62E5E3046F0D0D67E08C539C882DE0586` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,597,741 bytes | `80C7A9074B291C1D5E39CC5FC3A13DF050691513514666DD2CBC85809AF39134` |
+| `release\DL8-0.1.0-win64.zip` | 4,597,820 bytes | `A5F1F823D7684249F597A71A5003410C94A796E2BE1EACF82692C4A953277285` |
 | `release\DL8-chrome-extension-1.0.0.zip` | 14,002 bytes | `2374E7AF93B99A3872F63D4EBD300487F6CF65F3A3144C68C9549EF7E0A5A29E` |
 
-- 本輪最終建置時間：`2027-01-01 05:49:43 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-01 06:13:36 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -334,7 +335,7 @@ python tests\e2e.py --all               # 全部（僅 release 前執行）
 3. **分割／多連線與限速**：`s1` 實測 `connections=4`；`s4_speed` — 全域 128 KB/s 下載 2 MB 平均 82–108 KB/s（遠低於不限速的 <0.1 s 完成）；256 KB/s 開始、下載中改「不限」後 2.4 s 內完成（即時生效）；每任務 256 KB/s 傳輸 7.5 s（≈273 KB/s 上限內）且 `max_download_limit=262144` 寫入任務選項。✔
 4. **錯誤與重試**：`s5_error` — 404 → 「錯誤: 找不到資源（HTTP 404 或檔案不存在）」；連線被拒 → 「錯誤: 網路問題（無法連線或連線中斷）」；伺服器檔案補上後按「開始／繼續」重試成功、SHA-256 一致。✔
 5. **剪貼簿／命令列／單一實例**：`s6_clipboard`（複製 URL 開啟新增下載並預填、相同文字不重複觸發、非 URL 忽略、開啟「直接開始」後複製即自動下載且不開對話框、自己「複製網址」不再觸發監控）；`s7_cli`（第二實例即刻結束並以 `WM_COPYDATA` 讓第一實例開啟預填對話框、下載完成且 SHA-256 一致；以命令列 URL＋`.txt` 清單啟動時自動展開並全部下載成功）。✔
-6. **系統匣／懸浮窗／結束**：`s10_tray`（懸浮窗存在、選項啟用最小化與關閉到系統匣、最小化後視窗隱藏且程序與 aria2c 存活、系統匣雙擊還原、關閉鍵隱藏、點擊懸浮窗還原主視窗、**Alt+F4 隱藏到系統匣且程序與 aria2c 存活、無確認框、系統匣雙擊可還原**、系統匣右鍵選單開啟與關閉、有待完成任務時按「檔案 → 結束」出現確認框且選「否」不離開、按「是」後程式與 aria2c 子程序完全結束無孤兒）。✔
+6. **系統匣／懸浮窗／結束**：`s10_tray`（懸浮窗存在、選項啟用最小化與關閉到系統匣、最小化後視窗隱藏且程序與 aria2c 存活、系統匣雙擊還原、關閉鍵隱藏、點擊懸浮窗還原主視窗、**Alt+F4 隱藏到系統匣且程序與 aria2c 存活、無確認框、系統匣雙擊可還原**、系統匣右鍵選單開啟與關閉、關閉到系統匣後模擬 `NIN_BALLOONUSERCLICK`（通知點擊）可還原主視窗、有待完成任務時按「檔案 → 結束」出現確認框且選「否」不離開、按「是」後程式與 aria2c 子程序完全結束無孤兒）。✔
 7. **分類／篩選／排序／多選／右鍵／刪除**：`s8_ui` — 分類樹 7 類與 5 種狀態計數和 tasks.json／篩選後列數一致、每列「分類」欄與樹節點相符；點欄位標題升冪／降冪排序、輪詢期間選取不跳動；Ctrl+多選 2 列；右鍵選單開啟；新增時取消「開始下載」→ 已暫停；雙擊未完成列開啟「內容」、修改速度限制 128 KB/s 後寫入任務選項；「開啟資料夾」無錯誤；「從清單移除」只移除紀錄（檔案保留）；刪除確認框（取消不刪）；不勾選檔案→只移除紀錄；勾選→檔案一併刪除；已暫停任務（含 `.aria2`）勾選刪除後檔案與控制檔皆消失。✔
 8. **四語切換與選項行為**：`s9_options_i18n` — 選項對話框「套用」切換 English／简体中文／日本語／繁體中文，對話框以新語言重開（標題 Options／选项／オプション／選項），主視窗分類樹根、清單欄位、狀態列與工具列／選單即時更新；輸入「同時下載數 0」按套用顯示本地化驗證訊息且對話框不關閉、設定不變；合法值 7 按確定關閉並寫入登錄檔，重開程式後仍為 7；「套用」不關閉、「取消」放棄未套用變更；重設所有設定恢復預設。✔
 9. **BitTorrent**：`s11_bt` — 測試內建極簡 HTTP tracker（回傳本機 aria2c seeder 127.0.0.1:51413），`aria2c.exe` 以 `--seed-time` 做種 `bt_sample.bin`（320 KB，20 塊）；DL8 以新增下載對話框輸入本機 `.torrent` 路徑（base64 → `aria2.addTorrent`）下載完成、SHA-256 一致、`source="Torrent"` 與 `source_b64` 保留；再以 `magnet:?xt=urn:btih:…&dn=MagnetName&tr=…` 下載，metadata GID 經 `followedBy` 轉為真實 GID（`meta_gid` 與 `gid` 不同）、顯示名稱由 dn 更新為 `bt_sample.bin`、下載完成且 SHA-256 一致。✔

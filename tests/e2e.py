@@ -1284,6 +1284,13 @@ def s10_tray(ctx):
     ui.user32.PostMessageW(h, WM_APP_TRAY, 0, WM_LBUTTONDBLCLK)
     time.sleep(0.6)
     check(ctx.results, "s10 tray double-click restores after Alt+F4 hide", ui.user32.IsWindowVisible(h))
+    # Clicking the completion balloon/toast (NIN_BALLOONUSERCLICK = 0x0405) restores the window
+    ui.user32.PostMessageW(h, WM_CLOSE, 0, 0)
+    time.sleep(0.6)
+    check(ctx.results, "s10 close-to-tray hides before notification click", not ui.user32.IsWindowVisible(h) and ctx.app.poll() is None)
+    ui.user32.PostMessageW(h, WM_APP_TRAY, 0, 0x0405)
+    time.sleep(0.6)
+    check(ctx.results, "s10 notification click restores main window", ui.user32.IsWindowVisible(h), ui.user32.IsWindowVisible(h))
     # tray right-click menu
     ui.user32.PostMessageW(h, WM_APP_TRAY, 0, 0x0205)  # WM_RBUTTONUP
     time.sleep(0.6)

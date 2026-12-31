@@ -1,4 +1,4 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 05:49:43 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-01 build 06:13:36 UTC+09:00)
 ================================================================================
 
 cargo test: 41 passed, 0 failed
@@ -25,3 +25,7 @@ E2E suites are split; not rerun for this small popup/ping change:
   python tests\e2e_drag.py / tests\e2e_integrations.py / tests\e2e.py --suite <name> / --all
   Earlier on this 0.1.0 line: s12-s14 integrations 39 passed; s10+s13 shell 22 passed;
   full s1-s11 regression (135 checks) passed on an earlier build.
+
+Notification click (live app check, user settings CloseToTray=1):
+  - WM_CLOSE hides to tray (window invisible, process alive)
+  - posting NIN_BALLOONUSERCLICK (0x0405) via the tray callback makes the main window visible again
