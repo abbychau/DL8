@@ -26,6 +26,8 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 | 5 | 加入 Chrome 整合的 option | 選項新增第六分頁「整合」：檔案關聯＋Chrome 整合。勾選後按套用／確定會註冊 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost`、寫出原生訊息主機 manifest 與 MV3 擴充功能到 `%LOCALAPPDATA%\DL8\chrome\extension`；附 `dl8-nmhost.exe` 原生訊息主機與 `chrome-extension/` 原始碼。詳見下方「Chrome 整合」 |
 | 6 | 參考 8-zip 做 daisyUI page，改叫 DL8，用 DL6 號事件梗介紹 | `web/`（Tailwind CSS 4 + daisyUI 5，沿用 8-zip 的 light/dark 主題與截圖彈窗）建置到 `web/dist`，部署到 GitHub Pages：<https://abbychau.github.io/DL8/>。頁面含 DL6 號事件梗介紹、DL6 vs DL8 比較表、功能、Chrome 整合教學、真實截圖、下載區、FAQ，並連結 <https://w.atwiki.jp/aniwotawiki/pages/418.html> |
 | 7 | 先確定 GitHub repo 名字，寫進 About 和 page | 已建立公開 repo **`abbychau/DL8`**（<https://github.com/abbychau/DL8>），Pages 網址 <https://abbychau.github.io/DL8/>；About 與官網皆已寫入 |
+| 17 | 內容頁 textbox 太貼、hover 閃；有用資料要有 copy button | 屬性列改為間距 24 px（edit 高 22 → 列間 2 px 空隙），對話框高度 632；檔名／網址／儲存路徑／GID 右側新增「複製」按鈕（IDs 410–413，`shell::set_clipboard_text`），儲存路徑複製為反斜線 Windows 路徑；已用實際對話框截圖（`docs/properties.png`）與複製 URL 實測。 |
+| 16 | list 的 file 要加入 copy file path | 新增命令 `CMD_COPY_PATH`（1013）與 `cmd_copy_path`：Edit 選單與清單右鍵選單加入「複製檔案路徑」，多選時一行一個完整路徑，狀態列顯示「已複製 N 個檔案路徑。」 |
 | 15 | 按「啟動 DL8」出現「The message port closed before a response was received」 | 原因：popup 透過 `chrome.runtime.sendMessage` 呼叫背景 service worker，舊 worker 快取沒有 `launch-host` 處理器或已被回收，導致 port 關閉。`popup.js` 改為直接 `chrome.runtime.sendNativeMessage("com.dl8.nmhost", …)` 呼叫原生主機（popup 頁面同樣擁有 `nativeMessaging` 權限），不再依賴背景 worker；`ping`、`launch` 兩顆按鈕都直接與原生主機通訊。 |
 | 14 | 擴充功能 popup 移除長提示，加入常駐「啟動 DL8」按鈕 | `popup.html` 移除「也可以在連結上按右鍵…」提示段落；`popup.js` 的「啟動 DL8」按鈕改為永遠顯示，按下送 `launch-host` → 原生主機 `action:"launch"`，會啟動 `dl8.exe` 或把已隱藏到系統匣的主視窗還原到前景。 |
 | 13 | 完成通知按下去沒反應 | 托盤回呼原本只處理滑鼠事件，忽略 `NIN_BALLOONUSERCLICK`（0x0405）。`on_tray_event` 現在處理 `NIN_BALLOONUSERCLICK`、`NIN_SELECT`、`NIN_KEYSELECT`，按下通知會把主視窗帶回前景（`WM_APP_SHOW_MAIN`）；E2E `s10_tray` 新增通知點擊還原視窗檢查。 |
@@ -54,7 +56,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 ### 介面（經典三窗格版面，預設 1100×700 邏輯 px，依 DPI 縮放，150% DPI 實測）
 - **選單**：
   - 檔案：新增下載… (Ctrl+N)、從剪貼簿新增 (Ctrl+V)、匯入 URL 清單文字檔…、結束（真正結束；Alt+F4 則與關閉按鈕相同，遵守關閉到系統匣）
-  - 編輯：全選 (Ctrl+A)、複製網址 (Ctrl+C)、貼上並新增
+  - 編輯：全選 (Ctrl+A)、複製網址 (Ctrl+C)、複製檔案路徑、貼上並新增
   - 檢視：分類樹、詳細資訊面板、懸浮窗、系統匣圖示（可勾選開關）、重新整理 (F5)
   - 下載：開始／繼續、暫停、全部開始、全部暫停、刪除… (Del)、從清單移除、重新下載、開啟檔案、開啟資料夾、內容 (Enter)
   - 工具：選項…、速度限制（不限／128／256／512 KB/s／1 MB/s／自訂…）、aria2 日誌
@@ -65,7 +67,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
   - 12 欄：檔名、大小、已完成、進度、速度、剩餘時間、狀態、連線、分類、儲存路徑、網址、完成時間（可拖曳欄寬並記住；點標題排序，輪詢更新不重排、不讓選取跳動）。
   - 「進度」欄用 `NM_CUSTOMDRAW` 自繪進度條＋百分比；「狀態」欄依狀態上色；列高 27 邏輯 px；字型 Microsoft JhengHei UI 9pt。
   - 雙擊：已完成項目依選項開啟檔案／開啟資料夾／顯示內容；未完成項目開啟「內容」對話框。
-  - 右鍵選單：開始／繼續、暫停、刪除…、從清單移除、重新下載、開啟檔案、開啟資料夾、複製網址、內容（依選取狀態啟用）。
+  - 右鍵選單：開始／繼續、暫停、刪除…、從清單移除、重新下載、開啟檔案、開啟資料夾、複製網址、**複製檔案路徑**、內容（依選取狀態啟用）。「複製檔案路徑」會把選取任務的完整Windows路徑（反斜線）複製到剪貼簿，多選時一行一個，狀態列顯示「已複製 N 個檔案路徑。」
 - **詳細資訊面板**：檔名、網址、儲存路徑、大小、已完成、進度、速度、平均速度、連線數、分片數、狀態、GID、錯誤訊息＋分片圖方格（由 `bitfield` 畫出已下載綠／下載中橘／未下載藍灰；40×8 格聚合，無 bitfield 時以下載百分比近似）。
 - **狀態列**：就緒訊息／最近操作、下載中 N、已完成 N、總速度、限速（點擊可叫出速度限制快選單）、aria2 連線狀態（綠點＋版本 `aria2 1.37.0`／紅點＋本地化錯誤；點擊開啟 aria2 日誌）。狀態列文字以常駐緩衝區保存（`SB_SETTEXTW` 不複製字串）。
 - **懸浮窗**：`WS_POPUP | WS_EX_TOPMOST | WS_EX_TOOLWINDOW`，藍色小面板顯示「DL8」、總速度、下載中／已完成數量、拖放提示；可拖曳並記住位置；單擊／雙擊叫出主視窗；右鍵選單（顯示主視窗、新增下載…、全部開始、全部暫停、隱藏懸浮窗）；`DragAcceptFiles` 接受拖放。
@@ -82,7 +84,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
    - 進階：aria2c 路徑＋瀏覽、RPC 埠（0=自動／固定 6800）、session 保存與還原、額外 aria2 參數、aria2 版本與狀態（重新檢查）。
    - **整合**：檔案關聯（`.torrent`、`.metalink`、`magnet:` 勾選後按「套用關聯」才寫入；可還原）＋ **Chrome 整合**（啟用勾選、擴充功能資料夾、開啟資料夾、狀態、安裝步驟；按套用／確定即註冊原生訊息主機並寫出擴充功能）。
    - 語言變更採「關閉並以新語言重開選項對話框」策略，所有標籤立即更新。
-3. **內容／屬性**：完整任務資訊＋可修改速度限制、分割數、每伺服器連線數（確定後以 `aria2.changeOption` 即時套用；已完成／已移除任務唯讀）。
+3. **內容／屬性**：完整任務資訊（16 列，列與列之間留 2 邏輯 px 間隙，滑鼠移過不再重疊閃爍）＋可修改速度限制、分割數、每伺服器連線數（確定後以 `aria2.changeOption` 即時套用；已完成／已移除任務唯讀）。**檔名、網址、儲存路徑、GID** 欄位右側各有「複製」按鈕可一鍵複製（儲存路徑複製為 Windows 反斜線格式）。
 4. **關於 DL8**：程式圖示、版本、aria2 版本、建置時間（`build.rs` 產生 `BUILD_DATETIME`，格式 `%Y-%m-%d %H:%M:%S (UTC%:z)`，本地時間）、專案說明（無 FlashGet 字樣）、專案網址 `https://github.com/abbychau/DL8`、官網 `https://abbychau.github.io/DL8/`、授權與 aria2 GPL 注記。
 5. 其他：刪除確認（可勾選「同時刪除已下載／未完成的檔案與 .aria2 控制檔」）、自訂速度限制、aria2 日誌檢視器（唯讀等寬字型＋開啟日誌資料夾）。
 
@@ -93,7 +95,7 @@ DL8 是一個從零打造的 Windows 桌面下載管理員：下載引擎採用 
 - **完成行為**：更新狀態與清單、狀態列訊息、可選氣球通知、可選自動開啟資料夾（`explorer /select,"路徑"`）。
 - **持久化**：`tasks.json` 於新增、狀態轉換、操作後立即原子寫回（tmp+rename），下載中每 2 秒存檔；程式被中途關閉也不遺失紀錄。重開後保留檔名、大小、路徑、URL／鏡像、分類（含手動覆寫）、建立／完成時間、錯誤訊息；未完成者透過 aria2 session＋`.aria2` 控制檔續傳；「從清單移除」的項目不再保留。
 - **重新下載**：刪除輸出檔與 `.aria2` 後以相同選項重新加入（BT 多檔任務只刪除任務根目錄下的檔案）。
-- **i18n**：預設繁體中文，支援 English／简体中文／日本語；所有選單、工具列、欄標題、狀態列、分類名、對話框、選項分頁、錯誤訊息、右鍵選單、系統匣與懸浮窗文字都經由 `i18n.rs` 的 `t()`／`tf()`；`TABLE` 共 **371 筆**四語翻譯。
+- **i18n**：預設繁體中文，支援 English／简体中文／日本語；所有選單、工具列、欄標題、狀態列、分類名、對話框、選項分頁、錯誤訊息、右鍵選單、系統匣與懸浮窗文字都經由 `i18n.rs` 的 `t()`／`tf()`；`TABLE` 共 **374 筆**四語翻譯。
 
 ### 檔案關聯
 - 沿用 8-Zip 的可逆備份與 `UserChoice` 雜湊原則：在 `HKCU\Software\Classes` 註冊 `DL8.Torrent`、`DL8.Metalink`、`DL8.Magnet` 與 `Software\DL8\Capabilities`（含 `RegisteredApplications`）；套用時先把既有 class 預設值備份到 `Software\DL8\AssocBackup\<id>`，再寫入預設值與 `OpenWithProgids`，並以正確的 `UserChoice`（ProgId＋Hash，含 SID 與分鐘級時間戳）立即成為預設程式；取消勾選並套用時只還原／刪除 DL8 自己寫入的值，若 `UserChoice` 指向 DL8 才刪除該 key，絕不更動其他程式的登錄資料。
@@ -179,13 +181,13 @@ npm run serve      # 預覽 http://127.0.0.1:4173/
 
 | 檔案 | 大小 | SHA-256 |
 |---|---|---|
-| `dist\dl8.exe` | 2,258,944 bytes | `1C36F89E685DCA0842A2BE5299C33E3037E8757A30E189AF05EA7648CF05326C` |
-| `dist\dl8-nmhost.exe` | 926,720 bytes | `F32B88BEF0E541AD1C71735416E2CF1996A0CF817DC52D50C805E50AF0353A7E` |
+| `dist\dl8.exe` | 2,265,088 bytes | `6760B5C7445DE381E9EF898BE9B070D53E28C393D84CF0BA0DF95FDFC645EFA3` |
+| `dist\dl8-nmhost.exe` | 926,720 bytes | `E083A23479CDE184CB0E8DE21C730B569E4AA5A7CB78DEBDDEA0EC9B7DC1B693` |
 | `dist\aria2c.exe` | 5,649,408 bytes | `BE2099C214F63A3CB4954B09A0BECD6E2E34660B886D4C898D260FEBFE9D70C2` |
-| `release\DL8-0.1.0-win64.zip` | 4,597,825 bytes | `59DCF93514745F36AA866F419BB409E40AF7F9BE89494B4E3102156AF0BA19B3` |
+| `release\DL8-0.1.0-win64.zip` | 4,600,343 bytes | `5EB63E79489AAB44D7B8B3ED00A43DDCBF1ADB802A71CF7754B3829A131084FA` |
 | `release\DL8-chrome-extension-1.0.0.zip` | 13,978 bytes | `FAE456743E647698C2D5FCC795FCD2F457EBE390056F425684613B9265A09520` |
 
-- 本輪最終建置時間：`2027-01-01 07:26:54 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
+- 本輪最終建置時間：`2027-01-02 17:59:50 (UTC+09:00)`（顯示在「關於 DL8」與官網下載區）。
 - Release 資產：`DL8-0.1.0-win64.zip`、`dl8.exe`、`dl8-nmhost.exe`、`aria2c.exe`、`DL8-chrome-extension-1.0.0.zip`（tag `v0.1.0`）。
 
 ### aria2 版本與授權
@@ -215,7 +217,7 @@ src/
                   CF_UNICODETEXT、HTML）與 CF_HDROP，Drop 時排入 WM_APP_EXTERNAL
   chrome.rs       Chrome 整合：內嵌擴充功能檔案、寫出 manifest／extension、註冊／移除
                   HKCU\Software\Google\Chrome\NativeMessagingHosts\com.dl8.nmhost、狀態查詢、開啟資料夾
-  i18n.rs         Lang、t()/tf()、TABLE（371 筆 × 4 語）、字面掃描與動態 key 測試
+  i18n.rs         Lang、t()/tf()、TABLE（374 筆 × 4 語）、字面掃描與動態 key 測試
   dialogs.rs      新增下載、刪除確認、自訂限速、關於（DL8 圖示與連結）、內容／屬性、日誌檢視器
   options_dlg.rs  選項對話框（六分頁、套用／取消／確定、重新開啟以切換語言、驗證、重設、Chrome 整合控制項）
   shell.rs        剪貼簿讀寫、IFileOpenDialog 選檔／選資料夾、ShellExecute、explorer /select、文字檔讀取

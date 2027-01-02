@@ -628,6 +628,7 @@ fn build_menu() -> HMENU {
         let edit = CreatePopupMenu().unwrap_or_default();
         menu_add(edit, CMD_SELECT_ALL, t("全選\tCtrl+A"));
         menu_add(edit, CMD_COPY_URL, t("複製網址\tCtrl+C"));
+        menu_add(edit, CMD_COPY_PATH, t("複製檔案路徑"));
         menu_add(edit, CMD_PASTE_ADD, t("貼上並新增"));
         menu_sub(root, t("編輯(&E)"), edit);
 
@@ -833,6 +834,7 @@ pub fn update_menu_state(app: &mut AppState) {
         enable(CMD_OPEN_FOLDER, has_sel);
         enable(CMD_PROPERTIES, has_sel);
         enable(CMD_COPY_URL, has_sel);
+        enable(CMD_COPY_PATH, has_sel);
         let check = |cmd: u32, on: bool| {
             let _ = CheckMenuItem(
                 app.menu,

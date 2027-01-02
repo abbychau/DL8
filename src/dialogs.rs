@@ -873,6 +873,10 @@ unsafe extern "system" fn about_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lp
 const PROP_LIMIT: usize = 401;
 const PROP_SPLIT: usize = 402;
 const PROP_CONN: usize = 403;
+const PROP_COPY_NAME: usize = 410;
+const PROP_COPY_URL: usize = 411;
+const PROP_COPY_PATH: usize = 412;
+const PROP_COPY_GID: usize = 413;
 
 #[derive(Clone, Debug, Default)]
 pub struct PropsResult {
@@ -887,6 +891,8 @@ struct PropsDlg {
     split: HWND,
     conn: HWND,
     editable: bool,
+    /// Values behind the copy buttons: file name, URL, native path, GID.
+    copy_values: [String; 4],
     result: Option<PropsResult>,
 }
 
@@ -899,21 +905,24 @@ pub fn show_properties(owner: HWND, dpi: u32, task: &Task, now: i64) -> Option<P
         split: HWND::default(),
         conn: HWND::default(),
         editable,
+        copy_values: std::array::from_fn(|_| String::new()),
         result: None,
     });
     let dlg = st.ui.create_popup(
         w!("Dl8PropsDlg"),
         t("內容"),
         656,
-        596,
+        632,
         owner,
         0,
         0,
         &*st as *const PropsDlg as *const c_void,
     )?;
     let ui = &st.ui;
-    let _ = ui.group(dlg, t("任務資訊"), 14, 10, 628, 376);
+    let _ = ui.group(dlg, t("任務資訊"), 14, 10, 628, 408);
     let url = task.urls.first().cloned().unwrap_or_default();
+    let native_path = task.effective_path().replace('/', "\\");
+    st.copy_values = [task.name.clone(), url.clone(), native_path, task.gid.clone()];
     let error = task.error_text();
     let info: Vec<(&str, String)> = vec![
         (t("檔名"), task.name.clone()),
@@ -933,35 +942,47 @@ pub fn show_properties(owner: HWND, dpi: u32, task: &Task, now: i64) -> Option<P
         (t("完成時間"), format_unix_time(task.completed_at)),
         (t("錯誤訊息"), if error.is_empty() { "—".to_string() } else { error }),
     ];
-    let mut y = 32;
-    for (k, v) in &info {
-        let _ = ui.label_gray(dlg, k, 28, y + 1, 80, 18);
-        let val = ui.edit(dlg, v, 112, y - 2, 516, 22, 0, false, true);
+    // Leave a 2 logical px gap between rows (previously the 22 px edits stepped by 21 px and
+    // overlapped, which made the hover highlight flicker).
+    for (i, (k, v)) in info.iter().enumerate() {
+        let ey = 30 + i as i32 * 24;
+        let _ = ui.label_gray(dlg, k, 28, ey + 2, 80, 18);
+        let copy = match i {
+            0 => Some((PROP_COPY_NAME, 0usize)),
+            1 => Some((PROP_COPY_URL, 1usize)),
+            2 => Some((PROP_COPY_PATH, 2usize)),
+            12 => Some((PROP_COPY_GID, 3usize)),
+            _ => None,
+        };
+        let edit_w = if copy.is_some() { 454 } else { 516 };
+        let val = ui.edit(dlg, v, 112, ey, edit_w, 22, 0, false, true);
         set_font(val, ui.fonts.ui);
-        y += 21;
+        if let Some((id, _)) = copy {
+            let _ = ui.button(dlg, t("複製"), 574, ey - 1, 54, 24, id, false);
+        }
     }
 
-    let _ = ui.group(dlg, t("下載選項（以 aria2.changeOption 即時套用）"), 14, 394, 628, 132);
-    let _ = ui.label(dlg, t("速度限制"), 28, 426, 100, 20);
+    let _ = ui.group(dlg, t("下載選項（以 aria2.changeOption 即時套用）"), 14, 428, 628, 132);
+    let _ = ui.label(dlg, t("速度限制"), 28, 460, 100, 20);
     let lim_kb = task.options.max_download_limit / 1024;
-    st.limit = ui.edit(dlg, &lim_kb.to_string(), 150, 422, 90, 26, PROP_LIMIT, false, false);
-    let _ = ui.label_gray(dlg, t("KB/s（0 = 不限）"), 250, 426, 180, 20);
-    let _ = ui.label(dlg, t("分割數"), 28, 460, 100, 20);
-    st.split = ui.edit(dlg, &task.options.split.unwrap_or(4).to_string(), 150, 456, 60, 26, PROP_SPLIT, false, false);
-    let _ = ui.label_gray(dlg, t("（1–16）"), 220, 460, 80, 20);
-    let _ = ui.label(dlg, t("每伺服器連線數"), 28, 494, 110, 20);
-    st.conn = ui.edit(dlg, &task.options.max_conn.unwrap_or(4).to_string(), 150, 490, 60, 26, PROP_CONN, false, false);
+    st.limit = ui.edit(dlg, &lim_kb.to_string(), 150, 456, 90, 26, PROP_LIMIT, false, false);
+    let _ = ui.label_gray(dlg, t("KB/s（0 = 不限）"), 250, 460, 180, 20);
+    let _ = ui.label(dlg, t("分割數"), 28, 494, 100, 20);
+    st.split = ui.edit(dlg, &task.options.split.unwrap_or(4).to_string(), 150, 490, 60, 26, PROP_SPLIT, false, false);
     let _ = ui.label_gray(dlg, t("（1–16）"), 220, 494, 80, 20);
+    let _ = ui.label(dlg, t("每伺服器連線數"), 28, 528, 110, 20);
+    st.conn = ui.edit(dlg, &task.options.max_conn.unwrap_or(4).to_string(), 150, 524, 60, 26, PROP_CONN, false, false);
+    let _ = ui.label_gray(dlg, t("（1–16）"), 220, 528, 80, 20);
     if editable {
-        let _ = ui.label_gray(dlg, t("修改後按「確定」立即套用；已完成或已移除的任務無法修改。"), 300, 460, 330, 40);
+        let _ = ui.label_gray(dlg, t("修改後按「確定」立即套用；已完成或已移除的任務無法修改。"), 300, 494, 330, 40);
     } else {
-        let _ = ui.label_gray(dlg, t("已完成的任務無法修改下載選項。"), 300, 460, 330, 40);
+        let _ = ui.label_gray(dlg, t("已完成的任務無法修改下載選項。"), 300, 494, 330, 40);
         enable(st.limit, false);
         enable(st.split, false);
         enable(st.conn, false);
     }
-    let _ = ui.button(dlg, t("確定"), 432, 548, 96, 30, ID_OK, true);
-    let _ = ui.button(dlg, t("取消"), 536, 548, 96, 30, ID_CANCEL, false);
+    let _ = ui.button(dlg, t("確定"), 432, 584, 96, 30, ID_OK, true);
+    let _ = ui.button(dlg, t("取消"), 536, 584, 96, 30, ID_CANCEL, false);
     begin_modal(dlg, owner);
     modal_loop(dlg);
     end_modal(owner);
@@ -1007,6 +1028,18 @@ unsafe extern "system" fn props_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lp
                         }
                         ID_CANCEL => {
                             let _ = DestroyWindow(hwnd);
+                        }
+                        PROP_COPY_NAME | PROP_COPY_URL | PROP_COPY_PATH | PROP_COPY_GID => {
+                            let idx = match id {
+                                PROP_COPY_NAME => 0,
+                                PROP_COPY_URL => 1,
+                                PROP_COPY_PATH => 2,
+                                _ => 3,
+                            };
+                            let text = st.copy_values[idx].clone();
+                            if !text.is_empty() {
+                                let _ = crate::shell::set_clipboard_text(hwnd, &text);
+                            }
                         }
                         _ => {}
                     }

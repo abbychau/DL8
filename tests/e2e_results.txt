@@ -1,4 +1,4 @@
-DL8 0.1.0 — targeted verification summary (2027-01-01 build 07:26:54 UTC+09:00)
+DL8 0.1.0 — targeted verification summary (2027-01-02 build 17:59:50 UTC+09:00)
 ================================================================================
 
 cargo test: 41 passed, 0 failed
@@ -36,3 +36,9 @@ restores a hidden DL8 window (verified: WM_CLOSE hides to tray -> nmhost launch 
 Popup launch fix: popup.js now calls chrome.runtime.sendNativeMessage directly for ping/launch
 (no dependency on the background service worker's message port). Installed extension files verified
 identical to chrome-extension/ sources; DL8 launched via test and left running.
+
+Properties / copy-path UI checks on this build:
+  - Properties dialog opens with 4 copy buttons (IDs 410 name, 411 URL, 412 path, 413 GID);
+    clicking URL copy puts the exact URL on the clipboard; docs/properties.png refreshed.
+  - List selection + CMD_COPY_PATH copies C:\Users\...\dl8.exe (backslash path) and status bar
+    shows "已複製 1 個檔案路徑。".

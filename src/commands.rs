@@ -12,6 +12,7 @@ pub const CMD_EXIT: u32 = 1004;
 pub const CMD_SELECT_ALL: u32 = 1010;
 pub const CMD_COPY_URL: u32 = 1011;
 pub const CMD_PASTE_ADD: u32 = 1012;
+pub const CMD_COPY_PATH: u32 = 1013;
 // View
 pub const CMD_TOGGLE_TREE: u32 = 1020;
 pub const CMD_TOGGLE_DETAILS: u32 = 1021;

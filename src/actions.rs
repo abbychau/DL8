@@ -839,6 +839,30 @@ fn cmd_copy_url(app_ptr: *mut AppState) {
     update_statusbar(app);
 }
 
+fn cmd_copy_path(app_ptr: *mut AppState) {
+    let app = unsafe { &mut *app_ptr };
+    let sel = app.selected_tasks();
+    let paths: Vec<String> = sel
+        .iter()
+        .map(|t| t.effective_path().replace('/', "\\"))
+        .filter(|p| !p.is_empty())
+        .collect();
+    if paths.is_empty() {
+        return;
+    }
+    let text = paths.join("\r\n");
+    match shell::set_clipboard_text(app.hwnd, &text) {
+        Ok(()) => {
+            app.clipboard_seq = shell::clipboard_sequence();
+            app.last_clipboard_text = text.trim().to_string();
+            let n = paths.len();
+            app.status_text = tf("已複製 {} 個檔案路徑。", &[&n.to_string()]);
+        }
+        Err(e) => app.status_text = e,
+    }
+    update_statusbar(app);
+}
+
 fn cmd_select_all(app_ptr: *mut AppState) {
     let app = unsafe { &mut *app_ptr };
     let list = app.list;
@@ -1102,6 +1126,7 @@ fn show_list_context_menu(app_ptr: *mut AppState, x: i32, y: i32) {
         add(CMD_OPEN_FOLDER, "開啟資料夾", any);
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         add(CMD_COPY_URL, "複製網址", any);
+        add(CMD_COPY_PATH, "複製檔案路徑", any);
         add(CMD_PROPERTIES, "內容", single);
         let _ = SetForegroundWindow(hwnd);
         let cmd = TrackPopupMenu(
@@ -1183,6 +1208,7 @@ pub fn on_command(app_ptr: *mut AppState, cmd: u32) {
         },
         CMD_SELECT_ALL => cmd_select_all(app_ptr),
         CMD_COPY_URL => cmd_copy_url(app_ptr),
+        CMD_COPY_PATH => cmd_copy_path(app_ptr),
         CMD_TOGGLE_TREE => {
             let app = unsafe { &mut *app_ptr };
             app.settings.show_tree = !app.settings.show_tree;

@@ -479,6 +479,9 @@ static TABLE: &[(&str, [&str; 3])] = &[
     ("無法開啟資料夾：{}", ["Could not open the folder: {}", "无法打开文件夹：{}", "フォルダーを開けません：{}"]),
     ("從 Chrome 新增下載", ["Added from Chrome", "从 Chrome 添加下载", "Chrome から追加したダウンロード"]),
     ("已忽略 Chrome 送來的異常大量下載要求；請重新載入 Chrome 擴充功能。", ["Ignored an unusually large batch of download requests from Chrome; reload the Chrome extension and try again.", "已忽略 Chrome 发来的异常大量下载请求；请重新加载 Chrome 扩展程序。", "Chrome から送られた異常に大量のダウンロード要求を無視しました。Chrome 拡張機能を再読み込みしてください。"]),
+    ("複製檔案路徑", ["Copy file path", "复制文件路径", "ファイル パスをコピー"]),
+    ("已複製 {} 個檔案路徑。", ["Copied {} file path(s).", "已复制 {} 个文件路径。", "{} 件のファイル パスをコピーしました。"]),
+    ("複製", ["Copy", "复制", "コピー"]),
     ("啟用防爆閘（異常大量下載時暫停 Chrome 攔截與自動新增）", ["Enable burst guard (pause Chrome interception and auto-add on abnormal download bursts)", "启用防爆闸（异常大量下载时暂停 Chrome 拦截与自动新增）", "バースト防止を有効にする（異常に大量のダウンロード時に Chrome の横取りと自動追加を一時停止）"]),
     ("防爆閘：Chrome 10 秒內超過 6 次攔截會自動暫停攔截；DL8 10 秒內最多自動新增 20 項。取消勾選可停用（Chrome 歷史重播過濾仍保持啟用）。", ["Burst guard: Chrome pauses interception after more than 6 hand-offs in 10 seconds; DL8 auto-adds at most 20 items in 10 seconds. Uncheck to disable it (the Chrome history-replay filter always stays on).", "防爆闸：Chrome 10 秒内超过 6 次拦截会自动暂停拦截；DL8 10 秒内最多自动新增 20 项。取消勾选可停用（Chrome 历史重播过滤仍保持启用）。", "バースト防止：Chrome は 10 秒間に 6 回を超えて横取りすると自動で横取りを停止します。DL8 は 10 秒間に最大 20 件まで自動追加します。チェックを外すと無効になります（Chrome 履歴の再生フィルターは常に有効）。"]),
 ];
