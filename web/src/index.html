@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DL8 — DL6 號事件を忘れるな。DL8 的下載，一個都不會少。</title>
-  <meta name="description" content="DL6 號事件是《逆轉裁判》一切的開始；DL8 是你每次下載的開始。Rust + 原生 Win32 GUI + aria2 1.37.0 引擎，免安裝、支援 HTTP/HTTPS/FTP、magnet、.torrent、四語介面與 Chrome 整合。" />
+  <title>DL8 — Windows 原生下載管理器（aria2 引擎）</title>
+  <meta name="description" content="DL8 是 Rust 撰寫的 Windows 原生下載管理器：aria2 1.37.0 引擎，支援 HTTP／HTTPS／FTP、magnet 與 .torrent，具備四語介面、限速、續傳與 Chrome 整合，免安裝、MIT 開源。" />
   <meta name="author" content="DL8 Project" />
-  <meta name="keywords" content="DL8, 下載器, 下載管理員, DL6 號事件, 逆轉裁判, DL6号事件, aria2, Rust, Win32, Windows, HTTP, FTP, magnet, torrent, Chrome 整合, 免安裝" />
+  <meta name="keywords" content="DL8, 下載器, 下載管理員, aria2, Rust, Win32, Windows, HTTP, FTP, magnet, torrent, Chrome 整合, 免安裝, 8-Zip" />
   <meta name="theme-color" content="#1565c0" />
   <link rel="canonical" href="https://abbychau.github.io/DL8/" />
 
@@ -15,15 +15,15 @@
   <meta property="og:site_name" content="DL8" />
   <meta property="og:locale" content="zh_TW" />
   <meta property="og:url" content="https://abbychau.github.io/DL8/" />
-  <meta property="og:title" content="DL8 — DL6 號事件を忘れるな" />
-  <meta property="og:description" content="DL6 號事件是《逆轉裁判》一切的開始；DL8 是你每次下載的開始。原生 Win32、aria2 引擎、免安裝、四語介面、Chrome 整合。" />
+  <meta property="og:title" content="DL8 — Windows 原生下載管理器" />
+  <meta property="og:description" content="Rust + 原生 Win32 GUI + aria2 1.37.0 引擎。支援 HTTP／HTTPS／FTP、magnet、.torrent，四語介面與 Chrome 整合，免安裝。" />
   <meta property="og:image" content="https://abbychau.github.io/DL8/assets/brand/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="DL8 — DL6 號事件を忘れるな。DL8 的下載，一個都不會少。" />
+  <meta property="og:image:alt" content="DL8 — Windows 原生下載管理器" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="DL8 — DL6 號事件を忘れるな" />
-  <meta name="twitter:description" content="DL6 號事件是《逆轉裁判》一切的開始；DL8 是你每次下載的開始。原生 Win32、aria2 引擎、免安裝、Chrome 整合。" />
+  <meta name="twitter:title" content="DL8 — Windows 原生下載管理器" />
+  <meta name="twitter:description" content="Rust + 原生 Win32 GUI + aria2 1.37.0 引擎，支援 HTTP／HTTPS／FTP、magnet、.torrent、四語介面與 Chrome 整合。" />
   <meta name="twitter:image" content="https://abbychau.github.io/DL8/assets/brand/og.png" />
 
   <link rel="icon" href="assets/brand/favicon.ico" sizes="any" />
@@ -45,15 +45,8 @@
 <body class="bg-base-100 text-base-content">
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-box focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-content">跳到主要內容</a>
 
-  <!-- ===================== PROMO STRIP ===================== -->
-  <div class="bg-primary text-primary-content">
-    <p class="mx-auto max-w-6xl px-4 py-2 text-center text-xs font-medium sm:px-6 sm:text-sm lg:px-8">
-      DL6 號事件を忘れるな——但 DL8 的下載進度，睡一覺起來也不會忘。DL8 0.1.0 免費下載中。
-    </p>
-  </div>
-
   <!-- ===================== NAVBAR ===================== -->
-  <header class="sticky top-0 z-50 border-b border-base-300 bg-base-100">
+  <header class="sticky top-0 z-50 border-b border-base-300 bg-base-100/95 backdrop-blur">
     <div class="navbar mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <div class="navbar-start">
         <a href="#top" class="flex items-center gap-2" aria-label="DL8 首頁">
@@ -64,8 +57,8 @@
 
       <nav class="navbar-center hidden lg:flex" aria-label="主要導覽">
         <ul class="menu menu-horizontal px-1 text-sm">
-          <li><a href="#dl6">DL6 號事件</a></li>
           <li><a href="#features">功能</a></li>
+          <li><a href="#name">名字由來</a></li>
           <li><a href="#chrome">Chrome 整合</a></li>
           <li><a href="#screens">畫面</a></li>
           <li><a href="#download">下載</a></li>
@@ -80,19 +73,19 @@
           <svg class="swap-on h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </label>
 
-        <a href="https://github.com/abbychau/DL8" target="_blank" rel="noopener" class="btn btn-ghost btn-circle btn-sm" aria-label="GitHub 專案" title="GitHub 專案：abbychau/DL8">
+        <a href="https://github.com/abbychau/DL8" target="_blank" rel="noopener" class="btn btn-ghost btn-circle btn-sm" aria-label="GitHub 專案" title="GitHub：abbychau/DL8">
           <svg class="h-5 w-5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         </a>
 
-        <a href="#download" class="btn btn-primary btn-sm hidden sm:inline-flex">立即下載</a>
+        <a href="#download" class="btn btn-primary btn-sm hidden sm:inline-flex">下載 DL8</a>
 
         <div class="dropdown dropdown-end lg:hidden">
           <div tabindex="0" role="button" class="btn btn-ghost btn-circle btn-sm" aria-label="開啟選單">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </div>
-          <ul tabindex="0" class="menu dropdown-content z-[60] mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-            <li><a href="#dl6">DL6 號事件</a></li>
+          <ul tabindex="0" class="menu dropdown-content z-[60] mt-3 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
             <li><a href="#features">功能</a></li>
+            <li><a href="#name">名字由來</a></li>
             <li><a href="#chrome">Chrome 整合</a></li>
             <li><a href="#screens">畫面</a></li>
             <li><a href="#download">下載</a></li>
@@ -104,413 +97,313 @@
   </header>
 
   <main id="main">
-    <!-- ===================== OPENING ===================== -->
+    <!-- ===================== HERO ===================== -->
     <section id="top" class="bg-base-100">
       <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[5fr_7fr] lg:gap-14 lg:px-8">
         <div>
-          <p class="text-sm font-semibold text-primary">8-Zip 同作者的新作 · 這次負責下載，不負責解壓縮</p>
+          <p class="text-sm font-semibold text-primary">Windows 原生下載管理器 · Rust + Win32 + aria2</p>
           <h1 class="mt-2 text-5xl font-bold tracking-tight sm:text-6xl">DL8</h1>
-          <p class="mt-3 text-2xl font-bold leading-snug sm:text-3xl">DL6 號事件を忘れるな。<br /><span class="text-primary">DL8 的下載，一個都不會少。</span></p>
+          <p class="mt-3 text-2xl font-bold leading-snug sm:text-3xl">把下載交給 aria2，<br /><span class="text-primary">把介面留在 Windows。</span></p>
           <p class="mt-4 max-w-lg leading-relaxed text-base-content/70">
-            2001 年 12 月 28 日，某地方法院的電梯裡發生了 DL6 號事件，從此改變了《逆轉裁判》所有人的命運。2026 年，<a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a> 的作者把「8」帶進下載器，DL8 於是誕生——它不管電梯，只管把你的檔案安全送達。Rust + 原生 Win32 GUI + aria2 1.37.0，免安裝、免課金、免看廣告。
+            DL8 是 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a> 同作者推出的下載管理器：100% 原生 Win32 介面，搭配 aria2 1.37.0 引擎，支援 HTTP／HTTPS／FTP、magnet 與 .torrent。免安裝、免課金，設定與紀錄都存在使用者目錄。
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <a href="#download" class="btn btn-primary">下載 DL8 · 逆轉你的下載</a>
-            <a href="#dl6" class="btn btn-ghost">先看 DL6 是什麼梗</a>
+            <a href="#download" class="btn btn-primary">下載 DL8 0.1.0</a>
+            <a href="#features" class="btn btn-ghost">查看功能</a>
           </div>
-          <p class="mt-5 text-sm text-base-content/55">版本 0.1.0 · Windows 10／11 x64 · 免安裝 · 0 元 · 需要解壓縮？<a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">去找 8-Zip</a></p>
+          <p class="mt-5 text-sm text-base-content/55">Windows 10／11 x64 · 免安裝 · 4.60 MB · MIT License</p>
         </div>
 
         <figure>
           <img src="assets/shots/main.png" alt="DL8 主視窗：分類樹、下載清單、詳細資訊面板與分片圖" width="1853" height="1260" class="w-full rounded-box border border-base-300 shadow-sm" />
-          <figcaption class="mt-2 text-xs text-base-content/55">Windows 11、150% DPI 實拍：原生三窗格、自繪進度條、經典下載器式分片圖，還有那顆清楚到不行的 DL8 圖示。</figcaption>
+          <figcaption class="mt-2 text-xs text-base-content/55">Windows 11、150% DPI 實機畫面：分類樹、可排序清單、自繪進度條、詳細資訊與分片圖。</figcaption>
         </figure>
       </div>
     </section>
 
-    <!-- ===================== FIGURES ===================== -->
-    <section class="border-y border-base-300 bg-base-100">
-      <div class="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-8 sm:px-6 md:grid-cols-4 lg:px-8">
-        <div>
-          <p class="text-3xl font-semibold">1.37.0</p>
-          <p class="mt-1 text-sm text-base-content/60">aria2 下載引擎，JSON-RPC 控制</p>
-        </div>
-        <div>
-          <p class="text-3xl font-semibold">4</p>
-          <p class="mt-1 text-sm text-base-content/60">介面語言，按套用即時切換</p>
-        </div>
-        <div>
-          <p class="text-3xl font-semibold">7 + 5</p>
-          <p class="mt-1 text-sm text-base-content/60">檔案分類＋下載狀態篩選</p>
-        </div>
-        <div>
-          <p class="text-3xl font-semibold">0 元</p>
-          <p class="mt-1 text-sm text-base-content/60">不課金、不看廣告、不用轉蛋</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== DL6 MEME ===================== -->
-    <section id="dl6" class="bg-base-200 py-16 sm:py-24">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl">
-          <p class="text-sm font-semibold text-primary">為什麼一個下載器叫 DL8？</p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">因為同作者已經有 8-Zip，而 DL6 號事件的梗不用白不用</h2>
-          <p class="mt-3 text-sm leading-relaxed text-base-content/65">
-            DL8 的名字很單純：同作者的 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a> 是解壓縮工具，8 系列的下載器就順理成章叫 DL8。至於《逆轉裁判》裡那個號稱「一切的開始」的 DL6 號事件——只能說是命運的巧合：既然都是 DL 開頭，不玩一下梗好像說不過去。
-          </p>
-        </div>
-
-        <div role="alert" class="alert alert-warning mt-6 border-warning/40 bg-warning/10 text-sm">
-          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-          <span><strong>劇透注意：</strong>以下含《逆轉裁判》DL6 號事件的梗與部分真相；想自己破完一代的人，請先去下載遊戲（不是用 DL8 下載盜版，謝謝）。</span>
-        </div>
-
-        <div class="mt-8 grid gap-8 lg:grid-cols-[7fr_5fr] lg:gap-12">
-          <div class="space-y-4 text-sm leading-relaxed text-base-content/75 sm:text-base">
-            <p>
-              <strong class="font-semibold text-base-content">DL6 號事件</strong>發生在 2001 年 12 月 28 日：一場大規模地震造成停電，某地方法院的電梯緊急停止，把御劍信、御劍怜侍父子與法院職員灰根高太郎關在同一個密室裡。缺氧、恐懼、一把走火的手槍——最後御劍信死了，灰根被當成凶手，警方甚至動用了靈媒。
-            </p>
-            <p>
-              沒人料到的是，真凶其實是檢察官狩魔豪；而 15 年後，他的兒子御劍怜侍背負著「是我害死父親」的誤會長大，成步堂龍一則在時效屆滿前，用一顆藏在肩膀裡的子彈把真相翻了出來。這就是為什麼玩家會說：<strong class="font-semibold text-base-content">DL6 號事件是《逆轉裁判》一切的開始。</strong>
-            </p>
-            <div class="rounded-box border border-base-300 bg-base-100 px-5 py-4 text-sm leading-relaxed">
-              <strong class="font-semibold text-base-content">同場加映：<a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a></strong> —— DL8 的名字就是從這裡來的。8-Zip 負責解壓縮，DL8 負責下載；兩個一起用，下載完直接解壓，不用再問「這檔案怎麼開」。
-            </div>
-            <blockquote class="rounded-box border-l-4 border-primary bg-base-100 px-5 py-4">
-              <p class="text-lg font-bold tracking-wider text-base-content">「DL6 號事件を忘れるな。」</p>
-              <p class="mt-1 text-sm text-base-content/60">「別忘了 DL6 號事件。」——所以我們沒有忘，還把它做成了下載器。</p>
-            </blockquote>
-            <p>
-              當然，DL8 不會靈媒、不會查案、也不會在電梯裡開槍。它只會用 aria2 幫你把檔案下載好、斷線續傳、限速、校驗 SHA-256，順便在 Chrome 裡把你按下「下載」的檔案接過來。<strong class="font-semibold text-base-content">DL6 的 DL 不是 Download，但 DL8 的 DL 是；而那個 8，來自 8-Zip。</strong>
-            </p>
-            <p class="text-sm text-base-content/60">
-              梗的來源：<a class="link link-primary" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">アニヲタWiki(仮) — DL6号事件</a>（日文，超大量劇透）。DL6 號事件與《逆轉裁判》系列版權屬 Capcom；本頁只是玩梗，沒有要挑戰電梯。
-            </p>
-          </div>
-
-          <aside class="space-y-4">
-            <div class="card border border-base-300 bg-base-100">
-              <div class="card-body p-6">
-                <h3 class="card-title text-base">DL6 → 8-Zip → DL8 簡易年表</h3>
-                <ul class="mt-2 space-y-4 text-sm">
-                  <li class="flex gap-3">
-                    <span class="badge badge-primary badge-sm mt-0.5 shrink-0">2001</span>
-                    <span><strong>12 月 28 日</strong>——停電、電梯、兩發子彈。DL6 號事件發生，所有人的人生開始偏離軌道。</span>
-                  </li>
-                  <li class="flex gap-3">
-                    <span class="badge badge-primary badge-sm mt-0.5 shrink-0">15 年後</span>
-                    <span>時效屆滿前夕，成步堂在法庭上逆轉局勢，真相大白；御劍怜侍終於從電梯裡走出來（心理上）。</span>
-                  </li>
-                  <li class="flex gap-3">
-                    <span class="badge badge-primary badge-sm mt-0.5 shrink-0">2026</span>
-                    <span><strong><a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a> 先登場，DL8 接著誕生。</strong> 名字裡的「8」來自 8-Zip；DL8 不下載真相、只下載檔案，時效不限，速度看你的網路。</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <div class="card border border-base-300 bg-base-100">
-              <div class="card-body p-6">
-                <h3 class="card-title text-base">DL6 名言（DL8 版本）</h3>
-                <p class="text-base font-semibold">「サユリさん、サユリさん！<br />何か忘れてること、ないかな？」</p>
-                <p class="text-sm text-base-content/65">「小百合小姐、小百合小姐！你有沒有忘記什麼事情呢？」——例如昨天按下載、結果瀏覽器關掉的那個 20 GB 檔案。DL8 會幫你接著載。</p>
-                <p class="text-xs text-base-content/50">（DL6 的鸚鵡台詞是「サユリさん、サユリさん！何か忘れてること、ないかな？」；DL8 沒有鸚鵡，只有 aria2。）</p>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        <div class="mt-10 overflow-x-auto">
-          <table class="table bg-base-100">
-            <thead>
-              <tr>
-                <th class="w-[22%]">比較項目</th>
-                <th class="w-[39%]">DL6 號事件</th>
-                <th class="w-[39%]">DL8 下載器</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="font-medium">發生地點</td>
-                <td>某地方法院的電梯裡</td>
-                <td>你的 Windows 桌面</td>
-              </tr>
-              <tr>
-                <td class="font-medium">起因</td>
-                <td>地震、停電、密室與誤會</td>
-                <td>瀏覽器下載太慢、斷線、忘記檔案載到哪</td>
-              </tr>
-              <tr>
-                <td class="font-medium">名字由來</td>
-                <td>事件編號 DL6，在《逆轉裁判》裡是「一切的開始」</td>
-                <td>來自同作者的 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a>；DL 開頭則是順便玩梗</td>
-              </tr>
-              <tr>
-                <td class="font-medium">核心人物</td>
-                <td>御劍信、御劍怜侍、灰根高太郎、狩魔豪、成步堂龍一</td>
-                <td>你、aria2 1.37.0、dl8-nmhost.exe</td>
-              </tr>
-              <tr>
-                <td class="font-medium">時效</td>
-                <td>15 年，差點讓真相永遠埋沒</td>
-                <td>無時效；session.aria2 還在就能續傳</td>
-              </tr>
-              <tr>
-                <td class="font-medium">真相藏在哪</td>
-                <td>狩魔豪的肩膀裡</td>
-                <td><code>%LOCALAPPDATA%\DL8\tasks.json</code> 與 <code>session.aria2</code></td>
-              </tr>
-              <tr>
-                <td class="font-medium">結局</td>
-                <td>逆轉，然後道別</td>
-                <td>下載，然後校驗 SHA-256</td>
-              </tr>
-              <tr>
-                <td class="font-medium">忘得掉嗎</td>
-                <td>「DL6 號事件を忘れるな。」</td>
-                <td>忘了也沒關係，按「重新下載」就好</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
     <!-- ===================== FEATURES ===================== -->
-    <section id="features" class="bg-base-100 py-16 sm:py-24">
+    <section id="features" class="border-t border-base-300 bg-base-100 py-16 sm:py-24">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl">
           <p class="text-sm font-semibold text-primary">功能</p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">把下載從悲劇變成喜劇</h2>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">下載引擎用 aria2，介面自己畫</h2>
           <p class="mt-3 text-sm leading-relaxed text-base-content/65">
-            DL8 不是只有名字有梗。引擎是 aria2 1.37.0，介面是 100% 原生 Win32——沒有 Electron、沒有 WebView、沒有 30 秒廣告，也沒有需要你課金的「下載加速包」。
+            沒有 Electron、沒有 WebView：DL8 用 Rust 呼叫 Win32 API 建立原生控制項，背景 worker 透過 JSON-RPC 控制隨附的 aria2c.exe，下載時介面不會卡住。
           </p>
         </div>
 
         <div class="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2">
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">aria2 1.37.0 引擎</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">HTTP／HTTPS／FTP、magnet、.torrent、.metalink 都交給 aria2，JSON-RPC 跑在背景 worker，UI 永遠不卡。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">aria2 1.37.0 引擎</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">HTTP／HTTPS／FTP、magnet、.torrent、.metalink 都交給 aria2 處理；RPC 只在背景 worker 執行，並以隨機產生的 secret 保護。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7M17 12v7m0 0 3-3m-3 3-3-3"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">多連線分割與續傳</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">每任務分割數、每伺服器連線數、Range 續傳；關掉重開，session.aria2＋tasks.json 讓你從斷點繼續。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7M17 12v7m0 0 3-3m-3 3-3-3"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">多連線與續傳</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">可設定分割數與每伺服器連線數；任務清單與 aria2 session 會保留，關閉程式再開能從中斷處接續。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">限速即時生效</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">全域 128K／256K／512K／1M 或自訂，也能針對單一任務限速；改完立刻套用，不用重啟下載。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">全域與單任務限速</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">工具選單、狀態列或系統匣可快速切換 128K／256K／512K／1M 或自訂限速；新增下載或內容對話框也能針對單一任務限速，立即生效。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4.2 5.6 4.2 9s-1.4 6.4-4.2 9c-2.8-2.6-4.2-5.6-4.2-9S10.8 5.6 12 3z"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">四語即時切換</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">繁體中文、English、简体中文、日本語；按「套用」整個介面、選單、右鍵選單與錯誤訊息一起換。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4.2 5.6 4.2 9s-1.4 6.4-4.2 9c-2.8-2.6-4.2-5.6-4.2-9S10.8 5.6 12 3z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">四語介面</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">繁體中文、English、简体中文、日本語；按「套用」後選單、工具列、分類樹、對話框、右鍵選單與錯誤訊息即時切換。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">錯誤碼本地化</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">aria2 錯誤碼 1–32 全部對照成人話：找不到資源、網路問題、磁碟空間不足、校驗失敗……不用再猜英文。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">看得懂的錯誤訊息</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">aria2 錯誤碼 1–32 全部對照成本地化說明：找不到資源、網路問題、磁碟空間不足、校驗失敗等，並可直接按「開始／繼續」重試。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M9 14h12"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">原生 Win32 三窗格</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">分類樹（7 類＋5 種狀態）、可排序 12 欄清單、自繪進度條、詳細面板＋分片圖；沒有 Electron，也沒有 WebView。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M9 14h12"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">原生 Win32 三窗格</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">分類樹（7 類＋5 種狀態）、可排序的多欄清單與自繪進度條、詳細資訊面板＋分片圖；splitter 可拖曳，視窗與欄寬會記住。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/><path d="M12 8v4m0 0 2-2m-2 2-2-2"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">懸浮窗與系統匣</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">藍色懸浮窗顯示總速度與下載數；系統匣圖示、完成通知、可選開啟資料夾，關閉時還能縮到系統匣。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/><path d="M12 8v4m0 0 2-2m-2 2-2-2"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">懸浮窗與系統匣</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">懸浮窗顯示總速度與下載數量，單擊可叫回主視窗；系統匣支援選單、完成通知（點擊帶回主視窗），也能設定關閉或最小化到系統匣。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v3m14-5h-3M4 15v3a2 2 0 0 0 2 2h3m10-5v3a2 2 0 0 1-2 2h-3"/><path d="M9 12h6m-3-3v6"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">剪貼簿、拖放、命令列</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">複製連結自動監控、拖檔案進來、命令列丟 URL／magnet／.torrent；單一實例自動把第二個視窗的工作轉交。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">Chrome 整合</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">Chrome 擴充功能會攔截新下載與右鍵連結並交給 DL8，彈窗有「啟動 DL8」按鈕；只處理剛開始的新下載，不會重播下載歷史，防爆閘可自行關閉。</p>
+            </div>
+          </article>
 
           <article class="flex gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
-              </div>
-              <div>
-                <h3 class="text-base font-semibold">不寫系統、不用安裝</h3>
-                <p class="mt-1 text-sm leading-relaxed text-base-content/70">單一資料夾就能跑，設定存 HKCU\Software\DL8、資料在 %LOCALAPPDATA%\DL8；要移除時把資料夾刪掉就乾淨。</p>
-              </div>
-            </article>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v3m14-5h-3M4 15v3a2 2 0 0 0 2 2h3m10-5v3a2 2 0 0 1-2 2h-3"/><path d="M9 12h6m-3-3v6"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">剪貼簿、拖放、命令列</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">可監視剪貼簿自動新增、把連結或檔案拖進主視窗／懸浮窗、用命令列傳入 URL／magnet／.torrent；單一實例會把第二個視窗的參數轉交給已開啟的 DL8。</p>
+            </div>
+          </article>
+
+          <article class="flex gap-4">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-semibold">不寫系統、不用安裝</h3>
+              <p class="mt-1 text-sm leading-relaxed text-base-content/70">解壓縮即用，免安裝程式。設定存在 HKCU\Software\DL8、任務與 session 在 %LOCALAPPDATA%\DL8，預設下載到「下載\DL8」。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== NAME ORIGIN ===================== -->
+    <section id="name" class="border-t border-base-300 bg-base-200 py-16 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl">
+          <p class="text-sm font-semibold text-primary">名字由來</p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">為什麼叫 DL8？</h2>
+          <p class="mt-3 text-sm leading-relaxed text-base-content/65">
+            名字裡的「8」來自同作者的 8-Zip；「DL」是 Download。至於《逆轉裁判》的 DL6 號事件，只是剛好同樣是 DL 開頭，順手借來當一句 slogan，兩者沒有關係。
+          </p>
+        </div>
+
+        <div class="mt-8 grid gap-5 md:grid-cols-2">
+          <div class="rounded-box border border-base-300 bg-base-100 p-6">
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary">名字的來源</p>
+            <h3 class="mt-2 text-lg font-bold">8-Zip 的「8」</h3>
+            <p class="mt-2 text-sm leading-relaxed text-base-content/70">
+              <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a> 是同作者以 Rust 與原生 Win32 撰寫的解壓縮工具；8 系列的下載管理器就順理成章叫 DL8。需要解壓縮請找 8-Zip，下載則交給 DL8。
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a class="btn btn-sm btn-outline" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip 官網</a>
+              <a class="btn btn-sm btn-ghost" href="https://github.com/abbychau/8-zip" target="_blank" rel="noopener">8-Zip GitHub</a>
+            </div>
+          </div>
+
+          <div class="rounded-box border border-base-300 bg-base-100 p-6">
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary">順便玩梗</p>
+            <h3 class="mt-2 text-lg font-bold">DL6 號事件</h3>
+            <p class="mt-2 text-sm leading-relaxed text-base-content/70">
+              《逆轉裁判》裡的 DL6 號事件是故事中「一切的開始」。DL8 只是因為同樣以 DL 開頭，借了那句「DL6 號事件を忘れるな」當作宣傳語；DL8 本身跟這個事件、Capcom 或法庭都沒有關係。
+            </p>
+            <p class="mt-3 text-sm font-semibold">「DL6 號事件を忘れるな。」</p>
+            <p class="text-xs text-base-content/55">「別忘了 DL6 號事件。」——梗的來源可見 <a class="link link-primary" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">アニヲタWiki DL6 號事件條目</a>（日文，含大量劇透）。</p>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ===================== CHROME INTEGRATION ===================== -->
-    <section id="chrome" class="bg-base-200 py-16 sm:py-24">
+    <section id="chrome" class="bg-base-100 py-16 sm:py-24">
       <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
         <div>
           <p class="text-sm font-semibold text-primary">Chrome 整合</p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Chrome 按了下載？<br />讓 DL8 接手逆轉一下</h2>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Chrome 按了下載？<br />交給 DL8 接手</h2>
           <p class="mt-4 text-sm leading-relaxed text-base-content/70">
-            在 DL8 的「選項 → 整合」勾選「啟用 Chrome 整合」並按套用，DL8 會註冊 Chrome 原生訊息主機 <code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">com.dl8.nmhost</code>，並把 MV3 擴充功能寫到 <code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">%LOCALAPPDATA%\DL8\chrome\extension</code>。接著到 Chrome 載入這個未封裝擴充功能即可。
+            在 DL8 的「選項 → 整合」勾選「啟用 Chrome 整合」並按套用，DL8 會註冊 Chrome 原生訊息主機 <code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">com.dl8.nmhost</code>，並把 MV3 擴充功能寫到 <code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">%LOCALAPPDATA%\DL8\chrome\extension</code>。接著到 Chrome 載入這個資料夾即可。
           </p>
 
           <ol class="mt-6 space-y-3 text-sm leading-relaxed text-base-content/75">
             <li class="flex gap-3">
               <span class="badge badge-primary badge-sm mt-0.5 shrink-0">1</span>
-              <span>把 DL8 解壓到固定資料夾（例如 <code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">C:\DL8</code>）；<code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">dl8-nmhost.exe</code> 要跟 <code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">dl8.exe</code> 放在一起。</span>
+              <span>把 DL8 解壓到固定資料夾（例如 <code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">C:\DL8</code>）；<code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">dl8-nmhost.exe</code> 要跟 <code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">dl8.exe</code> 放在一起。</span>
             </li>
             <li class="flex gap-3">
               <span class="badge badge-primary badge-sm mt-0.5 shrink-0">2</span>
-              <span>開啟 DL8 →「工具 → 選項」→「整合」分頁，勾選「啟用 Chrome 整合」，按「套用」或「確定」。</span>
+              <span>開啟 DL8 →「工具 → 選項」→「整合」分頁，勾選「啟用 Chrome 整合」並按「套用」或「確定」。下方可選擇是否啟用防爆閘。</span>
             </li>
             <li class="flex gap-3">
               <span class="badge badge-primary badge-sm mt-0.5 shrink-0">3</span>
-              <span>按「開啟資料夾」，然後在 Chrome 網址列輸入 <code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">chrome://extensions/</code>，開啟右上角「開發者模式」，按「載入未封裝項目」選擇該資料夾。</span>
+              <span>按「開啟資料夾」，在 Chrome 網址列輸入 <code class="rounded bg-base-200 px-1.5 py-0.5 text-xs">chrome://extensions/</code>，開啟「開發者模式」，按「載入未封裝項目」選擇該資料夾。</span>
             </li>
             <li class="flex gap-3">
               <span class="badge badge-primary badge-sm mt-0.5 shrink-0">4</span>
-              <span>完成。Chrome 的 http／https／ftp 下載會自動轉給 DL8；在連結上按右鍵也有「使用 DL8 下載連結」。<code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">blob:</code>／<code class="rounded bg-base-300/60 px-1.5 py-0.5 text-xs">data:</code> 下載仍留給 Chrome。</span>
+              <span>之後 Chrome 的 http／https／ftp 新下載會交給 DL8；擴充功能彈窗有「啟動 DL8」按鈕，即使 DL8 沒開也能一鍵啟動或把系統匣裡的視窗叫回來。</span>
             </li>
           </ol>
 
           <div class="mt-5 space-y-2 text-xs leading-relaxed text-base-content/60">
-            <p>擴充功能 ID 固定為 <code class="rounded bg-base-300/60 px-1 text-[11px]">oldiiegaabmngjnkeoekmepddfoklmdg</code>（manifest 內嵌公鑰）；原生訊息主機只允許這個 ID。若 DL8 沒開，<code class="rounded bg-base-300/60 px-1 text-[11px]">dl8-nmhost.exe</code> 會自動啟動同資料夾的 <code class="rounded bg-base-300/60 px-1 text-[11px]">dl8.exe</code>；若傳送失敗，擴充功能會把下載還原回 Chrome，不會讓你的檔案憑空消失。</p>
-            <p>這是本機載入的 unpacked 擴充功能，沒有上架 Chrome Web Store。不想用了，在 DL8 取消勾選並套用，會移除原生訊息主機登錄與寫出的擴充功能檔案。</p>
+            <p>擴充功能只處理剛開始的新下載（<code>in_progress</code> 且剛建立），Chrome 啟動時重播的舊下載歷史會被忽略；<code>blob:</code>／<code>data:</code> 下載仍由 Chrome 處理。</p>
+            <p>防爆閘（預設開啟，可在選項→整合取消）：Chrome 10 秒內超過 6 次攔截、或 DL8 10 秒內收到超過 20 項自動新增時會暫停攔截，把下載留給 Chrome 並在圖示顯示「!」。</p>
+            <p>擴充功能 ID 固定為 <code class="rounded bg-base-200 px-1 text-[11px]">oldiiegaabmngjnkeoekmepddfoklmdg</code>，原生訊息主機只允許這個 ID；未上架 Chrome Web Store。</p>
           </div>
         </div>
 
         <figure>
           <img src="assets/shots/options-integration.png" alt="DL8 選項的整合分頁：檔案關聯與 Chrome 整合" width="1138" height="944" class="w-full rounded-box border border-base-300" />
-          <figcaption class="mt-2 text-xs text-base-content/55">「選項 → 整合」：檔案關聯（.torrent／.metalink／magnet:）與 Chrome 整合。按「套用」後狀態列會顯示已註冊的主機與擴充功能 ID。</figcaption>
+          <figcaption class="mt-2 text-xs text-base-content/55">「選項 → 整合」：檔案關聯（.torrent／.metalink／magnet:）與 Chrome 整合、防爆閘選項。</figcaption>
         </figure>
       </div>
     </section>
 
     <!-- ===================== SCREENSHOTS ===================== -->
-    <section id="screens" class="bg-base-100 py-16 sm:py-24">
+    <section id="screens" class="border-t border-base-300 bg-base-200 py-16 sm:py-24">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">真實畫面，不是電梯監視器</h2>
-          <p class="text-sm text-base-content/60">Windows 11、150% DPI 實拍；點圖放大，不用看 30 秒廣告。</p>
+          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">實際畫面</h2>
+          <p class="text-sm text-base-content/60">Windows 11、150% DPI 實機擷取；點圖放大。</p>
         </div>
 
         <div class="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main.png" data-title="主視窗：下載中" data-caption="分類樹、12 欄清單、自繪進度條與百分比、詳細資訊面板與分片圖，全部原生 Win32。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main.png" data-title="主視窗：下載中" data-caption="分類樹、多欄清單、自繪進度條、詳細資訊面板與分片圖。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/main.png" alt="DL8 主視窗下載中" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">主視窗：下載中</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-completed.png" data-title="主視窗：下載完成" data-caption="完成後自動更新狀態與總速度，.aria2 控制檔自動消失；狀態列顯示已完成數量。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-completed.png" data-title="主視窗：下載完成" data-caption="完成後更新狀態、速度與進度，.aria2 控制檔自動移除。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/main-completed.png" alt="DL8 主視窗下載完成" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">主視窗：下載完成</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-error.png" data-title="錯誤與本地化訊息" data-caption="404、連線被拒等 aria2 錯誤碼翻成人話，按「開始／繼續」即可重試，不用猜英文。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-error.png" data-title="錯誤與本地化訊息" data-caption="404、連線被拒等 aria2 錯誤碼轉成本地化訊息，可直接按「開始／繼續」重試。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/main-error.png" alt="DL8 錯誤狀態與本地化訊息" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">錯誤與本地化訊息</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-bt.png" data-title="BitTorrent 下載完成" data-caption=".torrent 與 magnet 都走 aria2；magnet 的 metadata GID 會自動對到真實下載，名稱也會更新成真正的檔名。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/main-bt.png" data-title="BitTorrent 下載完成" data-caption=".torrent 與 magnet 都走 aria2；magnet 的 metadata GID 會自動對到實際下載。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/main-bt.png" alt="DL8 BitTorrent 下載完成" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">BitTorrent 下載完成</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/add-download.png" data-title="新增下載：基本" data-caption="多行 URL、儲存資料夾、分類、分割數與連線數；URL 空白時確定鈕自動停用。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/add-download.png" data-title="新增下載：基本" data-caption="多行 URL、儲存資料夾、分類、分割數與連線數；URL 空白時確定鈕停用。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/add-download.png" alt="新增下載對話框基本分頁" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">新增下載：基本</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/add-advanced.png" data-title="新增下載：進階" data-caption="Referer、User-Agent、Cookie、帳密、限速與 SHA-256／SHA-1／MD5 校驗，需要時再展開。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/add-advanced.png" data-title="新增下載：進階" data-caption="Referer、User-Agent、Cookie、帳密、限速與 SHA-256／SHA-1／MD5 校驗。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/add-advanced.png" alt="新增下載對話框進階分頁" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">新增下載：進階</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options.png" data-title="選項：一般" data-caption="六分頁選項對話框（一般／下載／連線與 BT／介面／進階／整合），確定、取消、套用由左至右。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options.png" data-title="選項：一般" data-caption="六分頁選項對話框：一般／下載／連線與 BT／介面／進階／整合。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/options.png" alt="DL8 選項對話框" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">選項：一般</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options-integration.png" data-title="選項：整合" data-caption="檔案關聯與 Chrome 整合：勾選後按套用即註冊原生訊息主機並寫出擴充功能，狀態即時顯示。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options-integration.png" data-title="選項：整合" data-caption="檔案關聯、Chrome 整合與防爆閘選項；按套用後狀態會顯示已註冊的主機與擴充功能 ID。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/options-integration.png" alt="DL8 選項整合分頁" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
-            <span class="mt-2 block text-sm text-base-content/70">選項：整合（檔案關聯＋Chrome）</span>
+            <span class="mt-2 block text-sm text-base-content/70">選項：整合</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options-ja.png" data-title="選項：日本語" data-caption="繁體中文、English、简体中文、日本語四語即時切換，連錯誤訊息與右鍵選單都跟著翻。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/options-ja.png" data-title="選項：日本語" data-caption="繁體中文、English、简体中文、日本語四語即時切換。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/options-ja.png" alt="DL8 選項對話框日本語介面" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">選項：日本語</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/properties.png" data-title="內容／屬性" data-caption="完整任務資訊，還能在這裡直接改限速、分割數與每伺服器連線數，確定後用 aria2.changeOption 即時套用。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/properties.png" data-title="內容／屬性" data-caption="完整任務資訊；檔名、網址、儲存路徑與 GID 可一鍵複製，未完成任務可即時修改限速、分割數與連線數。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/properties.png" alt="DL8 內容與屬性對話框" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">內容／屬性</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/context-menu.png" data-title="右鍵選單" data-caption="開始、暫停、刪除、重新下載、開啟資料夾、複製網址……多選批次操作也行，輪詢更新時選取不會亂跳。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/context-menu.png" data-title="右鍵選單" data-caption="開始、暫停、刪除、重新下載、複製網址、複製檔案路徑與內容；支援多選批次操作。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/context-menu.png" alt="DL8 下載清單右鍵選單" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">右鍵選單</span>
           </button>
 
-          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/floating.png" data-title="懸浮窗" data-caption="藍色小面板顯示總速度與下載數，可拖曳、右鍵、拖放連結，單擊叫回主視窗。">
-            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-200">
+          <button type="button" class="shot block w-full cursor-zoom-in text-left" data-src="assets/shots/floating.png" data-title="懸浮窗" data-caption="顯示總速度與下載數量，可拖曳、右鍵、拖放連結或檔案，單擊叫回主視窗。">
+            <span class="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-box bg-base-100">
               <img src="assets/shots/floating.png" alt="DL8 懸浮窗" class="max-h-full max-w-full object-contain" loading="lazy" />
             </span>
             <span class="mt-2 block text-sm text-base-content/70">懸浮窗</span>
@@ -523,12 +416,12 @@
     <section id="download" class="bg-neutral text-neutral-content">
       <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_auto] lg:items-start lg:gap-16 lg:px-8">
         <div>
-          <p class="text-sm font-semibold text-neutral-content/70">限時活動：永久 0 元，DL6 的時效都過了它還免費</p>
-          <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">下載 DL8 0.1.0<br />把 DL6 的遺憾下載回來</h2>
-          <p class="mt-3 text-neutral-content/75">Windows 10／11 x64 · 免安裝 · ZIP 4.60 MB · 0 元課金</p>
+          <p class="text-sm font-semibold text-neutral-content/70">免費 · 開源 · 免安裝</p>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">下載 DL8 0.1.0<br />Windows 10／11 x64</h2>
+          <p class="mt-3 text-neutral-content/75">ZIP 4.60 MB · 解壓即用 · 0 元</p>
           <p class="mt-1 text-sm text-neutral-content/55">建置時間 2027-01-02 17:59:50 (UTC+09:00) · aria2 1.37.0 · MIT License</p>
           <p class="mt-4 max-w-xl text-sm leading-relaxed text-neutral-content/70">
-            整包解壓就能用：<code class="text-neutral-content/85">dl8.exe</code>、<code class="text-neutral-content/85">aria2c.exe</code>、<code class="text-neutral-content/85">dl8-nmhost.exe</code>（Chrome 整合用）與擴充功能。設定存 <code class="text-neutral-content/85">HKCU\Software\DL8</code>，資料在 <code class="text-neutral-content/85">%LOCALAPPDATA%\DL8</code>，不需要管理員權限，也不寫系統資料夾。
+            整包解壓就能用：<code class="text-neutral-content/85">dl8.exe</code>、<code class="text-neutral-content/85">aria2c.exe</code>、<code class="text-neutral-content/85">dl8-nmhost.exe</code>（Chrome 整合）與擴充功能原始碼。設定存在 <code class="text-neutral-content/85">HKCU\Software\DL8</code>，資料存在 <code class="text-neutral-content/85">%LOCALAPPDATA%\DL8</code>，不需要管理員權限。
           </p>
 
           <div class="mt-6 max-w-xl">
@@ -543,7 +436,7 @@
           </div>
 
           <p class="mt-5 max-w-xl text-xs leading-relaxed text-neutral-content/55">
-            執行檔沒有程式碼簽章（經費都拿去做下載了），SmartScreen 可能顯示未知的發行者。請選「其他資訊 → 仍要執行」，並核對上方 SHA-256。<br />
+            執行檔沒有程式碼簽章，SmartScreen 可能顯示未知的發行者；請選「其他資訊 → 仍要執行」並核對上方 SHA-256。<br />
             ZIP 內含未修改的 aria2 1.37.0（GPLv2+，<a class="link text-neutral-content/70" href="https://github.com/aria2/aria2/releases/tag/release-1.37.0" target="_blank" rel="noopener">原始碼</a>），授權檔 COPYING／AUTHORS 一併附上；DL8 自身程式碼為 MIT License。
           </p>
         </div>
@@ -563,54 +456,54 @@
     </section>
 
     <!-- ===================== FAQ ===================== -->
-    <section id="faq" class="bg-base-200 py-16 sm:py-24">
+    <section id="faq" class="bg-base-100 py-16 sm:py-24">
       <div class="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[15rem_1fr] lg:gap-16 lg:px-8">
         <div>
           <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">常見問題</h2>
-          <p class="mt-3 text-sm text-base-content/60">先別急著按電梯，這裡都免費。</p>
+          <p class="mt-3 text-sm text-base-content/60">關於安裝、格式、Chrome 整合與資料位置的簡短回答。</p>
         </div>
 
         <div class="divide-y divide-base-300 border-y border-base-300">
           <div class="collapse collapse-arrow">
             <input type="radio" name="faq-accordion" checked />
-            <div class="collapse-title px-0 text-base font-semibold">DL6 號事件到底是什麼？跟 DL8 有關係嗎？</div>
+            <div class="collapse-title px-0 text-base font-semibold">需要安裝嗎？要付費嗎？</div>
             <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>DL6 號事件是《逆轉裁判》背景故事裡的一起電梯殺人事件，發生在 2001 年 12 月 28 日，被玩家稱為「一切的開始」。DL8 跟這個事件沒有劇情關係，只是剛好都叫 DL、順便玩梗；DL8 的名字其實來自同作者的 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a>。程式本身跟 Capcom 或法庭沒有任何關係。想被劇透可以看 <a class="link link-primary" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">アニヲタWiki 的 DL6 號事件條目</a>。</p>
-            </div>
-          </div>
-          <div class="collapse collapse-arrow">
-            <input type="radio" name="faq-accordion" />
-            <div class="collapse-title px-0 text-base font-semibold">為什麼叫 DL8，不是 DL7 或 DL9？</div>
-            <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>因為同作者已經有 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a>：8-Zip 負責解壓縮，8 系列的下載器就叫 DL8。至於 DL6 號事件，只是剛好同樣是 DL 開頭，於是順理成章拿來當頁面主題玩梗。</p>
-            </div>
-          </div>
-          <div class="collapse collapse-arrow">
-            <input type="radio" name="faq-accordion" />
-            <div class="collapse-title px-0 text-base font-semibold">需要安裝嗎？要課金、看廣告或轉蛋嗎？</div>
-            <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>都不用。解壓 ZIP 就能跑，沒有安裝程式、沒有廣告、沒有首儲禮包，也沒有「限時下載加速池」。DL8 自身是 MIT License；內附的 aria2 1.37.0 是 GPLv2+，原始碼與授權檔都附上了。</p>
+              <p>都不用。ZIP 解壓就能執行，沒有安裝程式、沒有廣告或付費功能。DL8 自身是 MIT License；內附的 aria2 1.37.0 是 GPLv2+，授權檔與原始碼連結都附在 ZIP 與下載區。</p>
             </div>
           </div>
           <div class="collapse collapse-arrow">
             <input type="radio" name="faq-accordion" />
             <div class="collapse-title px-0 text-base font-semibold">支援哪些下載？</div>
             <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>HTTP／HTTPS／FTP、magnet、.torrent、.metalink，以及多行 URL 清單。分割下載、每伺服器連線數、Range 續傳、全域與單任務限速、SHA-256／SHA-1／MD5 校驗都由 aria2 1.37.0 處理；BT 支援 DHT、LPD、PEX 與做種設定。</p>
+              <p>HTTP／HTTPS／FTP、magnet、.torrent、.metalink 與多行 URL 清單。分割下載、每伺服器連線數、續傳、全域與單任務限速、SHA-256／SHA-1／MD5 校驗都由 aria2 1.37.0 處理；BT 支援 DHT、LPD、PEX 與做種設定。</p>
             </div>
           </div>
           <div class="collapse collapse-arrow">
             <input type="radio" name="faq-accordion" />
-            <div class="collapse-title px-0 text-base font-semibold">Chrome 整合會不會把我的下載弄丟？</div>
+            <div class="collapse-title px-0 text-base font-semibold">為什麼叫 DL8？跟 DL6 號事件有關嗎？</div>
             <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>擴充功能只攔截 http／https／ftp 下載；blob: 與 data: 仍由 Chrome 自己處理。若原生訊息主機回報失敗，擴充功能會把該下載還原回 Chrome。停用 Chrome 整合時，DL8 只會刪除自己註冊的 <code>com.dl8.nmhost</code> 機碼與寫出的檔案，不會動到其他程式。</p>
+              <p>「8」來自同作者的 <a class="link link-primary" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a>，「DL」是 Download。DL6 號事件只是《逆轉裁判》裡剛好同樣以 DL 開頭的梗，借來當宣傳語，跟 DL8 的功能完全無關。想了解梗可以看 <a class="link link-primary" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">アニヲタWiki 的 DL6 號事件條目</a>。</p>
+            </div>
+          </div>
+          <div class="collapse collapse-arrow">
+            <input type="radio" name="faq-accordion" />
+            <div class="collapse-title px-0 text-base font-semibold">Chrome 整合怎麼安裝？會不會又把舊下載全部抓下來？</div>
+            <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
+              <p>在 DL8「選項 → 整合」勾選啟用並按套用，再到 <code>chrome://extensions/</code> 開啟開發者模式、載入未封裝項目，選擇選項中顯示的擴充功能資料夾。擴充功能只處理剛開始的新下載；Chrome 啟動時重播的舊下載歷史會被忽略。防爆閘（預設開啟）可在同一分頁取消。</p>
+            </div>
+          </div>
+          <div class="collapse collapse-arrow">
+            <input type="radio" name="faq-accordion" />
+            <div class="collapse-title px-0 text-base font-semibold">可以從 Chrome 拖連結，或從檔案總管拖檔案給 DL8 嗎？</div>
+            <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
+              <p>可以。主視窗與懸浮窗都支援拖放：從 Chrome／Edge／Firefox 拖出的連結會開啟新增下載並預填網址；.torrent、.metalink、.url 與 .txt URL 清單可直接從檔案總管拖入。Ctrl+C 複製的連結也可由剪貼簿監控自動接手。</p>
             </div>
           </div>
           <div class="collapse collapse-arrow">
             <input type="radio" name="faq-accordion" />
             <div class="collapse-title px-0 text-base font-semibold">設定與下載的檔案放在哪裡？</div>
             <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>設定存在 <code>HKCU\Software\DL8\Settings</code>；任務、session 與 aria2 日誌在 <code>%LOCALAPPDATA%\DL8</code>；預設下載資料夾是 <code>%USERPROFILE%\Downloads\DL8</code>（可在選項更改）。從清單移除不會刪檔；按刪除可以勾選是否一併刪除檔案與 <code>.aria2</code> 控制檔。</p>
+              <p>設定存在 <code>HKCU\Software\DL8\Settings</code>；任務、session 與 aria2 日誌在 <code>%LOCALAPPDATA%\DL8</code>；預設下載資料夾是 <code>%USERPROFILE%\Downloads\DL8</code>（可在選項更改）。從清單移除不會刪檔；按刪除可勾選是否一併刪除檔案與 <code>.aria2</code> 控制檔。</p>
             </div>
           </div>
           <div class="collapse collapse-arrow">
@@ -624,14 +517,7 @@
             <input type="radio" name="faq-accordion" />
             <div class="collapse-title px-0 text-base font-semibold">為什麼 Windows 會跳出 SmartScreen 警告？</div>
             <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>因為執行檔沒有花錢買程式碼簽章，Windows 會先嚇你一下。按「其他資訊 → 仍要執行」即可，並請核對下載區的 SHA-256；完整原始碼就在 <a class="link link-primary" href="https://github.com/abbychau/DL8" target="_blank" rel="noopener">GitHub</a>，也可以自己 build。</p>
-            </div>
-          </div>
-          <div class="collapse collapse-arrow">
-            <input type="radio" name="faq-accordion" />
-            <div class="collapse-title px-0 text-base font-semibold">所以 DL6 號事件的電梯裡到底發生了什麼？</div>
-            <div class="collapse-content px-0 text-sm leading-relaxed text-base-content/70">
-              <p>不爆雷，自己去看 <a class="link link-primary" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">アニヲタWiki 的 DL6 號事件</a>——或者去玩《逆轉裁判》。看完記得回來下載 DL8，讓 DL8 成為你新的「一切的開始」。</p>
+              <p>因為執行檔沒有程式碼簽章，Windows 會先顯示未知的發行者。按「其他資訊 → 仍要執行」即可，並請核對下載區的 SHA-256；完整原始碼在 <a class="link link-primary" href="https://github.com/abbychau/DL8" target="_blank" rel="noopener">GitHub</a>，也可以自行建置。</p>
             </div>
           </div>
         </div>
@@ -643,15 +529,14 @@
   <footer class="border-t border-base-300 bg-base-100">
     <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
       <div>
-        <p>© 2026 DL8 Project · MIT License · 下載引擎 aria2 1.37.0（GPLv2+）</p>
-        <p class="mt-1 text-xs text-base-content/45">DL6 號事件梗純屬玩梗，下載是真的；DL6 號事件與《逆轉裁判》系列版權屬 Capcom。沒有電梯，也沒有轉蛋。</p>
+        <p>© 2027 DL8 Project · MIT License · 下載引擎 aria2 1.37.0（GPLv2+）</p>
+        <p class="mt-1 text-xs text-base-content/45">DL6 號事件梗純屬玩梗，與 DL8 功能無關；《逆轉裁判》與 DL6 號事件版權屬 Capcom。</p>
       </div>
       <nav class="flex flex-wrap gap-x-5 gap-y-2">
-        <a class="link link-hover" href="#dl6">DL6 號事件</a>
+        <a class="link link-hover" href="#features">功能</a>
         <a class="link link-hover" href="#download">下載</a>
         <a class="link link-hover" href="https://github.com/abbychau/DL8" target="_blank" rel="noopener">GitHub</a>
-        <a class="link link-hover" href="https://w.atwiki.jp/aniwotawiki/pages/418.html" target="_blank" rel="noopener">梗來源</a>
-        <a class="link link-hover" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">同作者的 8-Zip</a>
+        <a class="link link-hover" href="https://abbychau.github.io/8-zip/" target="_blank" rel="noopener">8-Zip</a>
         <a class="link link-hover" href="https://daisyui.com" target="_blank" rel="noopener">daisyUI</a>
       </nav>
     </div>
